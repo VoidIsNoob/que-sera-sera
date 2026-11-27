@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  body{margin:0;background:#222;display:flex;justify-content:center}
+  iframe{width:1100px;height:1250px;border:0;display:block;background:#0b0b0d}
+</style></head>
+<body>
+<iframe id="f" src="http://127.0.0.1:4173/"></iframe>
+<script>
+  var params = new URLSearchParams(location.search);
+  var action = params.get('action');
+  var frame = document.getElementById('f');
+  if (params.get('theme')) frame.src = 'http://127.0.0.1:4173/?theme=' + params.get('theme');
+  function doc() { return frame.contentDocument; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function tomorrow() {
+    var d = new Date();
+    d.setDate(d.getDate() + 1);
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  async function fillReservation() {
+    var d = doc();
+    var set = function (id, value) {
+      var el = d.getElementById(id);
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    set('resName', 'Aarav Mehta');
+    set('resPhone', '9820012345');
+    set('resGuests', '5');
+    set('resDate', tomorrow());
+    set('resTime', '13:00');
+    set('resNotes', 'Anniversary lunch, window table if possible.');
+  }
+
+  frame.addEventListener('load', async function () {
+    var d;
+    await wait(700);
+    d = doc();
+    try {
+      if (action === 'terms') {
+        d.querySelector('[data-open-terms]').click();
+      }
+      if (action === 'reservation') {
+        d.querySelector('[data-open-reservation]').click();
+        await wait(300);
+        await fillReservation();
+      }
+      if (action === 'success') {
+        d.querySelector('[data-open-reservation]').click();
+        await wait(350);
+        await fillReservation();
+        d.getElementById('reservationForm').requestSubmit();
+        await wait(450);
+        var cb = d.getElementById('termsAgree');
+        cb.checked = true;
+        cb.dispatchEvent(new Event('change', { bubbles: true }));
+        await wait(150);
+        d.getElementById('termsAccept').click();
+        await wait(2200);
+      }
+      if (action === 'search') {
+        d.querySelector('[data-open-search]').click();
+        await wait(350);
+        var input = d.getElementById('siteSearch');
+        input.value = 'lunch';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (action === 'manage') {
+        d.querySelector('[data-open-manage]').click();
+        await wait(500);
+      }
+      if (action === 'contrast') {
+        d.querySelector('[data-open-a11y]').click();
+        await wait(300);
+        var contrast = d.getElementById('a11yContrast');
+        contrast.checked = true;
+        contrast.dispatchEvent(new Event('change', { bubbles: true }));
+        var large = d.getElementById('a11yLarge');
+        large.checked = true;
+        large.dispatchEvent(new Event('change', { bubbles: true }));
+        await wait(200);
+        d.querySelector('#a11yModal [data-close-modal]').click();
+        await wait(300);
+      }
+      if (action === 'empty') {
+        d.querySelector('[data-open-manage]').click();
+        await wait(300);
+        var q = d.getElementById('manageQuery');
+        q.value = 'QSS-NOTFOUND';
+        d.getElementById('manageForm').requestSubmit();
+      }
+      if (action === 'cancel' || action === 'deleted') {
+        d.querySelector('[data-open-reservation]').click();
+        await wait(350);
+        await fillReservation();
+        d.getElementById('reservationForm').requestSubmit();
+        await wait(450);
+        var cb2 = d.getElementById('termsAgree');
+        cb2.checked = true;
+        cb2.dispatchEvent(new Event('change', { bubbles: true }));
+        await wait(150);
+        d.getElementById('termsAccept').click();
+        await wait(2200);
+        d.querySelector('#reservationModal .modal__actions [data-close-modal]').click();
+        await wait(400);
+        d.querySelector('[data-open-manage]').click();
+        await wait(600);
+        d.querySelector('[data-cancel]').click();
+        await wait(400);
+        if (action === 'deleted') {
+          d.getElementById('confirmDelete').click();
+          await wait(1600);
+          var t = d.getElementById('toast');
+          document.title = [
+            'hidden=' + t.hidden,
+            'open=' + (t.matches ? t.matches(':popover-open') : 'n/a'),
+            'display=' + (d.defaultView.getComputedStyle(t).display),
+            'text=' + t.textContent.trim(),
+            'rect=' + JSON.stringify(t.getBoundingClientRect())
+          ].join(' | ');
+        }
+      }
+    } catch (err) {
+      document.title = 'ERR ' + err.message;
+    }
+  });
+</script>
+</body></html>

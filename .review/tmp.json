@@ -1,0 +1,10 @@
+file:///C:/Users/prade/que-sera-sera-v4/.review/audit.mjs:179
+  if (out.exceptionDetails) throw new Error(out.exceptionDetails.exception?.description || "eval failed");
+                                  ^
+
+Error: TypeError: __qss.clipped is not a function
+    at <anonymous>:1:7
+    at evaluate (file:///C:/Users/prade/que-sera-sera-v4/.review/audit.mjs:179:35)
+    at async file:///C:/Users/prade/que-sera-sera-v4/.review/audit.mjs:487:24
+
+Node.js v26.13.0
