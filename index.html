@@ -130,6 +130,7 @@
       <symbol id="i-motion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10.5" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
       <symbol id="i-diamond" viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9 9-9Z"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.1 2.72 5.51 6.08.88-4.4 4.29 1.04 6.06L12 16.98l-5.44 2.86 1.04-6.06-4.4-4.29 6.08-.88L12 3.1Z" fill="currentColor" stroke="none"/></symbol>
     </svg>
   </div>
 
@@ -483,6 +484,77 @@
       </div>
     </section>
 
+    <!-- Guest favourites -->
+    <section class="section section--favourites" id="favourites" aria-labelledby="favouritesTitle">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" id="favouritesTitle">The plates guests<br><em>come back for.</em></h2>
+          <p class="section__aside">
+            The à la carte kitchen, ordered again and again. These plates sit alongside the
+            set lunch, at any table, for any number of guests.
+          </p>
+        </div>
+
+        <ol class="favourites reveal">
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">01</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Handmade Basil Tortellini Pasta</h3>
+              <p class="favourite__note">with Lemon Basil Ricotta</p>
+            </div>
+            <span class="favourite__tag">Pasta</span>
+          </li>
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">02</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Braised Broccoli Risotto</h3>
+            </div>
+            <span class="favourite__tag">Risotto</span>
+          </li>
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">03</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Baked Lasagna</h3>
+            </div>
+            <span class="favourite__tag">Baked</span>
+          </li>
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">04</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Tempura Cheese Balls</h3>
+            </div>
+            <span class="favourite__tag">Small plate</span>
+          </li>
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">05</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Asparagus Cheese Balls</h3>
+            </div>
+            <span class="favourite__tag">Small plate</span>
+          </li>
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">06</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Italian Tiramisu</h3>
+            </div>
+            <span class="favourite__tag">Dessert</span>
+          </li>
+          <li class="favourite">
+            <span class="favourite__index" aria-hidden="true">07</span>
+            <div class="favourite__body">
+              <h3 class="favourite__name">Apple Crumble Tart</h3>
+            </div>
+            <span class="favourite__tag">Dessert</span>
+          </li>
+        </ol>
+
+        <p class="fineprint favourites__note">
+          À la carte portions and prices are confirmed at the table and move with the season.
+          These dishes are not part of the ₹899++ set lunch.
+        </p>
+      </div>
+    </section>
+
     <!-- The bar -->
     <section class="section section--bar" id="bar" aria-labelledby="barTitle">
       <div class="container">
@@ -496,7 +568,7 @@
             </p>
             <div class="bar__gate" id="barGate">
               <p class="label">The bar list</p>
-              <p class="bar__gate-text">The bar and its list are for guests aged 25 and over. Enter your age to open the bar menu. Your answer is not stored.</p>
+              <p class="bar__gate-text">The bar list is for guests aged 25 and over, in line with the legal drinking age in Maharashtra. Enter your age to open it. Your answer is checked in this browser only and is not stored or sent.</p>
               <form class="bar__gate-form" id="barAgeForm" novalidate>
                 <label class="sr-only" for="barAge">Your age in years</label>
                 <input class="bar__gate-input" id="barAge" name="age" type="number" inputmode="numeric" min="1" max="120" step="1" autocomplete="off" placeholder="Age" required>
@@ -507,7 +579,7 @@
 
             <div class="bar-menu" id="barMenu" hidden>
               <p class="label">The bar menu</p>
-              <h3 class="bar-menu__title">Signature Cocktails <span>(Limoncello-Led)</span></h3>
+              <h3 class="bar-menu__title">Limoncello: Amalfi to Mumbai <span>Signature cocktails</span></h3>
               <ul class="bar-menu__list">
                 <li><span>Come Sit With Me</span></li>
                 <li><span>Meet Me at Sunset</span></li>
@@ -515,19 +587,20 @@
                 <li><span>Let's Not Go Home Yet</span></li>
               </ul>
 
-              <h3 class="bar-menu__title">Zero-Proof / Alcohol-Free Refreshers</h3>
+              <h3 class="bar-menu__title">Zero-Proof Refreshers</h3>
               <ul class="bar-menu__list">
                 <li><span>Lemon Days</span></li>
                 <li><span>Basil State of Mind</span></li>
               </ul>
 
-              <h3 class="bar-menu__title">Classic Non-Alcoholic Beverages</h3>
+              <h3 class="bar-menu__title">Classic Non-Alcoholic</h3>
               <ul class="bar-menu__list">
-                <li><span>Fresh Lime Water (300 ml)</span><span>₹275</span></li>
+                <li><span>Fresh Lime Water <span class="bar-menu__serve">300 ml</span></span><span>₹275</span></li>
                 <li><span>Thoughtfully Brewed Coffees &amp; Artisanal Coolers</span></li>
               </ul>
 
-              <p class="fineprint">The list moves with the season. The bar team confirms today's serves and any pricing at the table. The bar takes no reservations, walk in and we will seat you.</p>
+              <p class="bar-menu__note">The signature cocktails and refreshers are priced by the season. The bar team confirms today's serves and prices at the table. This is a menu, not a booking: the bar is walk-in only and takes no reservations.</p>
+              <p class="fineprint">Please drink responsibly and never drink and drive. The bar serves only guests aged 25 and over, and will ask for ID where the age is in doubt.</p>
             </div>
             <p class="fineprint">For same-day dining tables, WhatsApp is always faster.</p>
           </div>
@@ -575,9 +648,9 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
                 Copy address
               </button>
-              <a class="text-btn" href="https://www.google.com/maps/search/?api=1&amp;cid=2169214017609005499" target="_blank" rel="noopener">
-                <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
-                Open in Maps
+              <a class="text-btn" href="https://maps.google.com/?cid=2169214017609005499" target="_blank" rel="noopener">
+                <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
+                Open in Google Maps
                 <span class="sr-only">(opens in a new tab)</span>
               </a>
             </div>
@@ -639,6 +712,97 @@
             <p class="visit-card__stamp">Cancelling deletes the booking from this device and, once connected, from our booking records. To cancel, message +91 77000 04311 on WhatsApp.</p>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Guest reviews -->
+    <section class="section section--reviews" id="reviews" aria-labelledby="reviewsTitle">
+      <div class="container">
+        <div class="section__head reveal">
+          <h2 class="section__title" id="reviewsTitle">In their<br><em>words.</em></h2>
+          <p class="section__aside">
+            Five-star reviews from the restaurant's Google listing, reproduced as they were
+            written. The listing holds the full set, and every reply from the team.
+          </p>
+        </div>
+
+        <div class="reviews">
+          <figure class="review reveal">
+            <p class="review__stars" role="img" aria-label="Rated 5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+            </p>
+            <blockquote class="review__quote">
+              <p>“I am quite fond of this spot; it might become my favourite, though my native place is not Mumbai. The food and coffee are exceptionally delicious, offering a distinctly European feel. We ordered Tortellini Pasta—Le Mon Basil Ricotta.”</p>
+            </blockquote>
+            <figcaption class="review__by">
+              <span class="review__name">Sukhpreet</span>
+              <span class="review__meta">Local Guide · 321 reviews</span>
+            </figcaption>
+          </figure>
+
+          <figure class="review reveal">
+            <p class="review__stars" role="img" aria-label="Rated 5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+            </p>
+            <blockquote class="review__quote">
+              <p>“Had an absolutely wonderful dining experience here. We ordered the Handmade Basil Tortellini Pasta with Lemon Basil Ricotta, Braised Broccoli Risotto, Baked Lasagna, Asparagus Cheese Balls, Italian Tiramisu, and Apple Crumble Tart.”</p>
+            </blockquote>
+            <figcaption class="review__by">
+              <span class="review__name">Divyansh Chaplot</span>
+              <span class="review__meta">Local Guide · 88 reviews</span>
+            </figcaption>
+          </figure>
+
+          <figure class="review reveal">
+            <p class="review__stars" role="img" aria-label="Rated 5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+            </p>
+            <blockquote class="review__quote">
+              <p>“A well designed fine dining and family dining place with nicely romantic and cosy corners, good drinking options, and live music with trendy English songs.”</p>
+            </blockquote>
+            <figcaption class="review__by">
+              <span class="review__name">Lookout4good</span>
+              <span class="review__meta">Local Guide · 290 reviews</span>
+            </figcaption>
+          </figure>
+
+          <figure class="review reveal">
+            <p class="review__stars" role="img" aria-label="Rated 5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+            </p>
+            <blockquote class="review__quote">
+              <p>“Que Sera Sera is such a beautiful, peaceful place with genuinely great food. We ordered the Tempura Cheese Balls—10/10 and a 100% must-order!”</p>
+            </blockquote>
+            <figcaption class="review__by">
+              <span class="review__name">Disha Boricha</span>
+              <span class="review__meta">Local Guide · 12 reviews</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <p class="reviews__note">
+          <a class="text-btn" href="https://maps.google.com/?cid=2169214017609005499" target="_blank" rel="noopener">
+            <svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>
+            Read the reviews on Google Maps
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        </p>
       </div>
     </section>
 
@@ -774,6 +938,8 @@
           <a href="#house">The House</a>
           <a href="#set-lunch">Set Lunch</a>
           <a href="#bar">The Bar</a>
+          <a href="#favourites">Guest Favourites</a>
+          <a href="#reviews">Guest Reviews</a>
           <a href="#visit">Visit</a>
           <a href="#faq">Questions</a>
         </nav>
@@ -812,7 +978,7 @@
   </footer>
 
   <!-- Floating contact -->
-  <a class="contact-widget" href="https://wa.me/917700004311?text=Hi%20Que%20Sera%20Sera%20team%2C%20I%20would%20like%20to%20request%20a%20table.%20Name%3A%20%20Phone%3A%20%20Guests%3A%20%20Date%3A%20%20Time%3A%20%20Notes%3A%20" aria-label="WhatsApp Que Sera Sera on +91 77000 04311" target="_blank" rel="noopener">
+  <a class="contact-widget" id="contactWidget" data-wa-confirm href="https://wa.me/917700004311?text=Hi%20Que%20Sera%20Sera%20team%2C%20I%20would%20like%20to%20request%20a%20table.%20Name%3A%20%20Phone%3A%20%20Guests%3A%20%20Date%3A%20%20Time%3A%20%20Notes%3A%20" aria-label="WhatsApp Que Sera Sera on +91 77000 04311" target="_blank" rel="noopener">
     <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg>
     <span class="contact-widget__label">WhatsApp the restaurant</span>
   </a>
@@ -907,6 +1073,35 @@
 
       <div class="reservation" id="reservationView">
         <form id="reservationForm" novalidate>
+          <fieldset class="field field--full dining">
+            <legend>Dining type<span aria-hidden="true"> *</span></legend>
+            <div class="dining__options">
+              <label class="dining-option">
+                <input type="radio" name="diningType" id="diningAlacarte" value="alacarte" checked>
+                <span class="dining-option__body">
+                  <span class="dining-option__title">À La Carte Dining</span>
+                  <span class="dining-option__meta">1+ PAX</span>
+                  <span class="dining-option__desc">Lunch or dinner from the à la carte kitchen, for any party size from one guest.</span>
+                </span>
+              </label>
+              <label class="dining-option">
+                <input type="radio" name="diningType" id="diningSetLunch" value="set-lunch">
+                <span class="dining-option__body">
+                  <span class="dining-option__title">Set Lunch Package</span>
+                  <span class="dining-option__meta">₹899++ · Min 5 PAX</span>
+                  <span class="dining-option__desc">Monday–Friday, 12:00–5:00 PM, for five guests or more.</span>
+                </span>
+              </label>
+              <label class="dining-option">
+                <input type="radio" name="diningType" id="diningCorporate" value="corporate">
+                <span class="dining-option__body">
+                  <span class="dining-option__title">Corporate Lunch / Private Dining Inquiry</span>
+                  <span class="dining-option__meta">Groups &amp; events</span>
+                  <span class="dining-option__desc">Tell us the occasion and the team will call to plan the room with you.</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           <div class="form-grid">
             <div class="field field--full">
               <label for="resName">Your name<span aria-hidden="true"> *</span></label>
@@ -941,7 +1136,7 @@
 
                       <p class="form-note" id="setLunchHint" hidden>
               <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
-              Set lunch only: served Monday–Friday, 12:00–5:00 PM, for five guests or more. All other reservations take parties of 1 to 40.
+              Set lunch is for five guests or more, Monday–Friday, 12:00–5:00 PM. For one to four guests, choose À La Carte Dining.
             </p>
 
           <div class="form-consent" id="formConsent">
@@ -972,6 +1167,12 @@
           </button>
         </div>
         <dl class="res-summary" id="resSummary"></dl>
+        <a class="btn btn--gold btn--block" id="resWhatsappConfirm" data-wa-confirm href="https://wa.me/917700004311" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg>
+          Confirm via WhatsApp
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
+        <p class="fineprint fineprint--center" id="resWhatsappHint">Opens WhatsApp with your booking ID, dining type and table details written out.</p>
         <div class="modal__actions">
           <button class="btn btn--gold" type="button" data-open-manage>Manage this booking</button>
           <button class="btn btn--ghost" type="button" data-close-modal>Done</button>

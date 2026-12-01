@@ -1096,6 +1096,64 @@ input, textarea {
   color: var(--gold);
 }
 
+/* ---------- 10a. Guest favourites ---------- */
+.section--favourites {
+  background: var(--bg);
+}
+.favourites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  column-gap: clamp(2rem, 6vw, 5rem);
+  border-top: 1px solid var(--line);
+}
+.favourite {
+  display: grid;
+  grid-template-columns: 2.1rem 1fr auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.favourite__index {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--gold);
+}
+.favourite__name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.18rem;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+.favourite__note {
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.favourite__tag {
+  justify-self: end;
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--gold);
+}
+.favourites__note {
+  max-width: 62ch;
+  margin-top: 1.6rem;
+}
+
 /* ---------- 11. Bar ---------- */
 .section--bar {
   background: var(--bg-3);
@@ -1210,6 +1268,19 @@ input, textarea {
 .bar-menu .fineprint {
   margin-top: 1.1rem;
 }
+.bar-menu__note {
+  margin-top: 1.1rem;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.bar-menu__serve {
+  margin-left: 0.3rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
 .bar__art {
   justify-self: end;
   width: min(100%, 24rem);
@@ -1321,6 +1392,68 @@ input, textarea {
 .hours li span:last-child {
   color: var(--ink);
   text-align: right;
+}
+
+/* ---------- 12a. Guest reviews ---------- */
+.section--reviews {
+  background: var(--bg-2);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.reviews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: clamp(1.3rem, 2.8vw, 2rem);
+  background: var(--bg);
+}
+.review__stars {
+  display: flex;
+  gap: 0.18rem;
+  color: var(--gold);
+}
+.review__stars .icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.review__quote {
+  flex: 1;
+  margin: 0;
+}
+.review__quote p {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.4vw, 1.1rem);
+  line-height: 1.65;
+  color: var(--ink);
+}
+.review__by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+.review__name {
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.review__meta {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.reviews__note {
+  margin-top: 1.5rem;
 }
 
 /* ---------- 13. FAQ ---------- */
@@ -2172,6 +2305,90 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   margin-top: 0.1rem;
   color: var(--gold);
 }
+
+/* Dining type */
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.field legend {
+  padding: 0;
+  margin-bottom: 0.55rem;
+  font-size: 0.67rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.field legend span[aria-hidden="true"] {
+  color: var(--gold);
+}
+.dining__options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+.dining-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+.field .dining-option input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.16rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--gold-fill);
+}
+.field .dining-option input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.dining-option__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  background: var(--bg);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.dining-option:hover .dining-option__body {
+  border-color: var(--gold);
+}
+.dining-option input:checked + .dining-option__body {
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.07);
+}
+[data-theme="light"] .dining-option input:checked + .dining-option__body {
+  background: rgba(110, 83, 16, 0.06);
+}
+.dining-option__title {
+  font-size: 0.86rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.dining-option__meta {
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.dining-option__desc {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.reservation-state #resWhatsappConfirm {
+  margin-top: 1.3rem;
+}
 .form-consent {
   display: flex;
   flex-wrap: wrap;
@@ -2789,6 +3006,20 @@ html.a11y-contrast dialog.modal {
   }
   .field--full {
     grid-column: auto;
+  }
+  .dining__options {
+    grid-template-columns: 1fr;
+  }
+  .favourites {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  .review {
+    padding: 1.2rem;
+  }
+  .reviews {
+    grid-template-columns: 1fr;
   }
   .manage__search {
     grid-template-columns: 1fr;

@@ -21,8 +21,24 @@
   /* ---------- WhatsApp message builder ---------- */
   var WHATSAPP_NUMBER = "917700004311";
   var WHATSAPP_BASE = "https://wa.me/" + WHATSAPP_NUMBER;
+  var GENERIC_WHATSAPP_TEXT = "Hi Que Sera Sera team, I would like to request a table.";
+  /* Reservations are for restaurant dining only: no bar table booking. */
+  var DINING_LABELS = {
+    alacarte: "À La Carte Dining (1+ PAX)",
+    "set-lunch": "Set Lunch Package (₹899++ · Min 5 PAX)",
+    corporate: "Corporate Lunch / Private Dining Inquiry"
+  };
+
   function escapeField(value) {
     return String(value == null ? "" : value).replace(/[\"\n\r\t]/g, " ");
+  }
+
+  function diningLabel(booking) {
+    if (!booking) return "";
+    if (booking.diningType && DINING_LABELS[booking.diningType]) {
+      return DINING_LABELS[booking.diningType];
+    }
+    return "";
   }
 
   /* Every message carries the guest's own details. Empty fields are left as a
@@ -32,13 +48,25 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) date = formatDate(date);
     var time = booking.time || "";
     if (/^\d{2}:\d{2}$/.test(time)) time = formatTime(time);
+    var guests = booking.guests ? escapeField(booking.guests) + " PAX" : "";
     return "Hi Que Sera Sera team, I would like to request a table. Please call me back to confirm." +
-      "\n\nName: " + escapeField(booking.name) +
+      "\n\nDining: " + escapeField(diningLabel(booking)) +
+      "\nName: " + escapeField(booking.name) +
       "\nPhone: " + escapeField(booking.phone) +
-      "\nGuests: " + escapeField(booking.guests) +
+      "\nGuests: " + guests +
       "\nDate: " + escapeField(date) +
       "\nTime: " + escapeField(time) +
+      "\nBooking ID: " + escapeField(booking.id) +
       "\nNotes: " + escapeField(booking.notes);
+  }
+
+  function defaultWhatsappUrl() {
+    return WHATSAPP_BASE + "?text=" + encodeURIComponent(GENERIC_WHATSAPP_TEXT);
+  }
+
+  function selectedDiningType() {
+    var checked = document.querySelector('input[name="diningType"]:checked');
+    return checked ? checked.value : "";
   }
 
   function waUrl(number, booking) {
@@ -63,7 +91,8 @@
       guests: val("resGuests"),
       date: val("resDate"),
       time: val("resTime"),
-      notes: val("resNotes")
+      notes: val("resNotes"),
+      diningType: selectedDiningType()
     };
   }
 
@@ -73,6 +102,9 @@
     var booking = readFormFields();
     var links = document.querySelectorAll('a[href^="https://wa.me/"]');
     for (var i = 0; i < links.length; i += 1) {
+      /* The confirmation link and the widget carry a saved booking reference,
+         not the half-filled form, so the form must not rewrite them. */
+      if (links[i].hasAttribute("data-wa-confirm")) continue;
       var match = links[i].getAttribute("href").match(/wa\.me\/(\d+)/);
       if (!match) continue;
       links[i].setAttribute("href", waUrl(match[1], booking));
@@ -124,6 +156,7 @@
     }
     initBarAgeGate();
     syncWhatsappLinks();
+    refreshConfirmWidget();
     var form = document.getElementById("reservationForm");
     if (form) form.addEventListener("input", syncWhatsappLinks);
     if (form) form.addEventListener("change", syncWhatsappLinks);
@@ -176,6 +209,7 @@
         date: booking.date,
         time: booking.time,
         notes: booking.notes,
+        diningType: booking.diningType,
         termsVersion: TERMS_VERSION
       })
     }).then(function (response) {
@@ -260,6 +294,26 @@
       hour12: true
     }).format(d);
   }
+
+  /* 0 is Sunday, 6 Saturday. -1 marks a date the browser cannot read. */
+  function weekdayOf(iso) {
+    var parts = String(iso || "").split("-");
+    if (parts.length !== 3) return -1;
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return isNaN(d.getTime()) ? -1 : d.getDay();
+  }
+
+  function minutesOf(value) {
+    var match = /^(\d{2}):(\d{2})$/.exec(String(value || ""));
+    if (!match) return NaN;
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  /* The set lunch is the only package with a party minimum and a weekday,
+     12:00–5:00 PM window. Everything else is a straight 1 to 40 party. */
+  var SET_LUNCH_MIN_GUESTS = 5;
+  var SET_LUNCH_OPEN_MINUTES = 12 * 60;
+  var SET_LUNCH_CLOSE_MINUTES = 17 * 60;
 
   function todayISO() {
     var d = new Date();
@@ -796,20 +850,41 @@
 
   document.querySelectorAll("[data-open-reservation]").forEach(function (button) {
     button.addEventListener("click", function () {
-      var guests = Number(button.getAttribute("data-guests"));
+      var guests = Number(button.getAttribute("data-guests") || NaN);
       openReservation(isNaN(guests) ? null : guests);
     });
   });
 
   function updateGuestHint() {
-    if (!setLunchHint || !resGuests) return;
+    if (!setLunchHint) return;
+    setLunchHint.hidden = selectedDiningType() !== "set-lunch";
+  }
+
+  /* Choosing the set lunch lifts the party straight to its five-guest floor;
+     typing a smaller party afterwards is caught by validation. */
+  function keepSetLunchMinimum() {
+    if (selectedDiningType() !== "set-lunch" || !resGuests) return;
     var count = Number(resGuests.value);
-    setLunchHint.hidden = !(count >= 5);
+    if (!isNaN(count) && count > 0 && count < SET_LUNCH_MIN_GUESTS) {
+      resGuests.value = String(SET_LUNCH_MIN_GUESTS);
+    }
+  }
+
+  function syncDiningType() {
+    keepSetLunchMinimum();
+    updateGuestHint();
+    clearFieldError(resGuests);
+    clearFieldError(resDate);
+    clearFieldError(resTime);
   }
 
   if (resGuests) {
     resGuests.addEventListener("input", updateGuestHint);
   }
+
+  document.querySelectorAll('input[name="diningType"]').forEach(function (input) {
+    input.addEventListener("change", syncDiningType);
+  });
 
   function setFieldError(input, message) {
     if (!input) return;
@@ -866,20 +941,42 @@
       firstInvalid = firstInvalid || phone;
     }
     var guestCount = Number(guests && guests.value);
-    if (!guests || !guests.value || isNaN(guestCount) || guestCount < 1 || guestCount > 40) {
+    var guestCountSane = Boolean(guests && guests.value) && !isNaN(guestCount);
+    if (!guestCountSane || guestCount < 1 || guestCount > 40) {
       setFieldError(guests, "Parties of 1 to 40 can be requested here.");
       firstInvalid = firstInvalid || guests;
     }
+
+    var diningType = selectedDiningType();
+    var isSetLunch = diningType === "set-lunch";
+    if (isSetLunch && guestCountSane && guestCount >= 1 && guestCount < SET_LUNCH_MIN_GUESTS) {
+      setFieldError(guests, "The set lunch is for five guests or more. Choose À La Carte Dining for a smaller party.");
+      firstInvalid = firstInvalid || guests;
+    }
+
     if (!date || !date.value) {
       setFieldError(date, "Choose the day you would like to join us.");
       firstInvalid = firstInvalid || date;
     } else if (date.value < todayISO()) {
       setFieldError(date, "That date has passed. Please choose today or later.");
       firstInvalid = firstInvalid || date;
+    } else if (isSetLunch) {
+      var weekday = weekdayOf(date.value);
+      if (weekday === 0 || weekday === 6) {
+        setFieldError(date, "The set lunch is served Monday to Friday. Choose a weekday or À La Carte Dining.");
+        firstInvalid = firstInvalid || date;
+      }
     }
+
     if (!time || !time.value) {
       setFieldError(time, "Choose a time and we will confirm it by phone.");
       firstInvalid = firstInvalid || time;
+    } else if (isSetLunch) {
+      var minutes = minutesOf(time.value);
+      if (!isNaN(minutes) && (minutes < SET_LUNCH_OPEN_MINUTES || minutes > SET_LUNCH_CLOSE_MINUTES)) {
+        setFieldError(time, "The set lunch is served from 12:00 PM to 5:00 PM.");
+        firstInvalid = firstInvalid || time;
+      }
     }
 
     if (firstInvalid) {
@@ -888,15 +985,66 @@
     }
     return true;
   }
+  window.qssValidateReservation = validateReservation;
+
+  /* synced marks a booking the database has acknowledged: cancelling one of
+     those must not delete the local record until the row is gone remotely. */
+  function commitReservation(saved, synced, title, toastMessage) {
+    saved.synced = synced;
+    saved.diningType = saved.diningType || selectedDiningType();
+    var list = readReservations();
+    list.unshift(saved);
+    writeReservations(list);
+    lastReservationId = saved.id;
+
+    if (resSubmit) {
+      resSubmit.classList.remove("is-loading");
+      resSubmit.removeAttribute("aria-busy");
+      resSubmit.disabled = false;
+    }
+
+    if (resIdValue) resIdValue.textContent = saved.id;
+    if (resSummary) {
+      resSummary.innerHTML = "";
+      [
+        ["Dining", diningLabel(saved)],
+        ["Name", saved.name],
+        ["Date", formatDate(saved.date)],
+        ["Time", formatTime(saved.time)],
+        ["Guests", String(saved.guests) + " PAX"],
+        ["Phone", saved.phone]
+      ].forEach(function (pair) {
+        if (!pair[1]) return;
+        var wrap = document.createElement("div");
+        var dt = document.createElement("dt");
+        var dd = document.createElement("dd");
+        dt.textContent = pair[0];
+        dd.textContent = pair[1];
+        wrap.appendChild(dt);
+        wrap.appendChild(dd);
+        resSummary.appendChild(wrap);
+      });
+    }
+
+    updateConfirmLinks(saved);
+
+    if (reservationView) reservationView.hidden = true;
+    if (reservationSuccess) reservationSuccess.hidden = false;
+    if (reservationTitle) reservationTitle.textContent = title || "Your table is requested";
+    if (reservationSuccess) {
+      reservationSuccess.setAttribute("tabindex", "-1");
+      reservationSuccess.focus({ preventScroll: true });
+    }
+    if (reservationModal) {
+      reservationModal.scrollTop = 0;
+      var panel = reservationModal.querySelector(".modal__panel");
+      if (panel) panel.scrollTop = 0;
+    }
+    showToast(toastMessage || "Table requested");
+  }
 
   function submitReservation() {
     if (!reservationForm || !validateReservation()) return;
-    var name = document.getElementById("resName");
-    var phone = document.getElementById("resPhone");
-    var guests = document.getElementById("resGuests");
-    var date = document.getElementById("resDate");
-    var time = document.getElementById("resTime");
-    var notes = document.getElementById("resNotes");
 
     if (!termsAccepted()) {
       openTerms(submitReservation);
@@ -909,82 +1057,22 @@
       resSubmit.disabled = true;
     }
 
-    var booking = {
-      id: makeReservationId(),
-      name: name.value.trim(),
-      phone: phone.value.trim(),
-      guests: Number(guests.value),
-      date: date.value,
-      time: time.value,
-      notes: notes ? notes.value.trim() : "",
-      createdAt: new Date().toISOString()
-    };
-
-    /* synced marks a booking the database has acknowledged: cancelling one of
-       those must not delete the local record until the row is gone remotely. */
-    function commit(saved, synced) {
-      saved.synced = synced;
-      var list = readReservations();
-      list.unshift(saved);
-      writeReservations(list);
-      lastReservationId = saved.id;
-
-      if (resSubmit) {
-        resSubmit.classList.remove("is-loading");
-        resSubmit.removeAttribute("aria-busy");
-        resSubmit.disabled = false;
-      }
-
-      if (resIdValue) resIdValue.textContent = saved.id;
-      if (resSummary) {
-        resSummary.innerHTML = "";
-        [
-          ["Name", saved.name],
-          ["Date", formatDate(saved.date)],
-          ["Time", formatTime(saved.time)],
-          ["Guests", String(saved.guests)],
-          ["Phone", saved.phone]
-        ].forEach(function (pair) {
-          var wrap = document.createElement("div");
-          var dt = document.createElement("dt");
-          var dd = document.createElement("dd");
-          dt.textContent = pair[0];
-          dd.textContent = pair[1];
-          wrap.appendChild(dt);
-          wrap.appendChild(dd);
-          resSummary.appendChild(wrap);
-        });
-      }
-
-      if (reservationView) reservationView.hidden = true;
-      if (reservationSuccess) reservationSuccess.hidden = false;
-      if (reservationTitle) reservationTitle.textContent = "Your table is requested";
-      if (reservationSuccess) {
-        reservationSuccess.setAttribute("tabindex", "-1");
-        reservationSuccess.focus({ preventScroll: true });
-      }
-      if (reservationModal) {
-        reservationModal.scrollTop = 0;
-        var panel = reservationModal.querySelector(".modal__panel");
-        if (panel) panel.scrollTop = 0;
-      }
-      showToast("Table requested");
-    }
+    var booking = collectBookingFromForm();
 
     if (!apiEnabled()) {
       /* No D1 yet; still hand the details to WhatsApp so the team can reply. */
       openWhatsappWithBooking(booking);
-      commit(booking, false);
+      commitReservation(booking, false);
       return;
     }
 
     postReservation(booking).then(function (saved) {
-      commit(saved, true);
+      commitReservation(saved, true);
     }).catch(function () {
       /* The table is still requested, and the request still shows on this device.
          It is marked unsynced so cancelling it never waits on a row we never
          confirmed writing. */
-      commit(booking, false);
+      commitReservation(booking, false);
     });
   }
 
@@ -1019,7 +1107,10 @@
         return;
       }
       if (!termsAccepted()) {
-        openTerms(function () { openWhatsappWithCurrentForm(); });
+        /* Accepting the terms resumes the same send, keeping one booking ID. */
+        openTerms(function () {
+          if (resSubmit) resSubmit.click();
+        });
         return;
       }
       if (resSubmit) {
@@ -1030,47 +1121,53 @@
       if (whatsappNotice) whatsappNotice.hidden = false;
       var booking = collectBookingFromForm();
       var url = buildWhatsappMessage(booking);
+      var sentTitle = "Your table request is opened in WhatsApp";
+      var sentToast = "WhatsApp opened with your booking";
       window.setTimeout(function () {
-        if (resSubmit) {
-          resSubmit.classList.remove("is-loading");
-          resSubmit.removeAttribute("aria-busy");
-          resSubmit.disabled = false;
-        }
         if (whatsappNotice) whatsappNotice.hidden = true;
         window.open(url, "_blank", "noopener");
-        commit(booking, false);
-        if (reservationView) reservationView.hidden = true;
-        if (reservationSuccess) {
-          reservationSuccess.hidden = false;
-          reservationSuccess.setAttribute("tabindex", "-1");
-          reservationSuccess.focus({ preventScroll: true });
+        /* The row is written to D1 here too, so cancelling can delete it there. */
+        if (!apiEnabled()) {
+          commitReservation(booking, false, sentTitle, sentToast);
+          return;
         }
-        if (resIdValue) resIdValue.textContent = booking.id;
-        if (resSummary) {
-          resSummary.innerHTML = "";
-          [["Name", booking.name], ["Date", formatDate(booking.date)],
-           ["Time", formatTime(booking.time)], ["Guests", String(booking.guests)],
-           ["Phone", booking.phone]].forEach(function (pair) {
-            var wrap = document.createElement("div");
-            var dt = document.createElement("dt");
-            var dd = document.createElement("dd");
-            dt.textContent = pair[0];
-            dd.textContent = pair[1];
-            wrap.appendChild(dt);
-            wrap.appendChild(dd);
-            resSummary.appendChild(wrap);
-          });
-        }
-        if (reservationTitle) reservationTitle.textContent = "Your table request is opened in WhatsApp";
-                showToast("WhatsApp opened with your booking");
-    }, 120);
+        postReservation(booking).then(function (saved) {
+          commitReservation(saved, true, sentTitle, sentToast);
+        }).catch(function () {
+          commitReservation(booking, false, sentTitle, sentToast);
+        });
+      }, 120);
     });
   }
 
-  function openWhatsappWithCurrentForm() {
-    var booking = collectBookingFromForm();
-    var url = buildWhatsappMessage(booking);
-    window.open(url, "_blank", "noopener");
+  /* Confirmation screen and floating widget: both carry the saved booking's
+     own ID and details, so WhatsApp opens with the record already written. */
+  function updateConfirmLinks(booking) {
+    var confirm = document.getElementById("resWhatsappConfirm");
+    if (confirm && booking && booking.id) {
+      confirm.setAttribute("href", waUrl(WHATSAPP_NUMBER, booking));
+    }
+
+    var widget = document.getElementById("contactWidget");
+    if (!widget) return;
+    var label = widget.querySelector(".contact-widget__label");
+    if (booking && booking.id) {
+      widget.setAttribute("href", waUrl(WHATSAPP_NUMBER, booking));
+      widget.setAttribute(
+        "aria-label",
+        "Confirm reservation " + booking.id + " on WhatsApp at +91 77000 04311"
+      );
+      if (label) label.textContent = "Confirm via WhatsApp";
+    } else {
+      widget.setAttribute("href", defaultWhatsappUrl());
+      widget.setAttribute("aria-label", "WhatsApp Que Sera Sera on +91 77000 04311");
+      if (label) label.textContent = "WhatsApp the restaurant";
+    }
+  }
+
+  function refreshConfirmWidget() {
+    var list = readReservations();
+    updateConfirmLinks(list.length ? list[0] : null);
   }
 
   function openWhatsappWithBooking(booking) {
@@ -1093,6 +1190,7 @@
       date: date ? date.value : "",
       time: time ? time.value : "13:00",
       notes: notes ? notes.value.trim() : "",
+      diningType: selectedDiningType(),
       createdAt: new Date().toISOString()
     };
   }
@@ -1125,11 +1223,13 @@
     var meta = document.createElement("dl");
     meta.className = "booking__meta";
     [
+      ["Dining", diningLabel(booking)],
       ["Name", booking.name],
-      ["Guests", String(booking.guests)],
+      ["Guests", String(booking.guests) + " PAX"],
       ["Date", formatDate(booking.date)],
       ["Time", formatTime(booking.time)]
     ].forEach(function (pair) {
+      if (!pair[1]) return;
       var wrap = document.createElement("div");
       var dt = document.createElement("dt");
       var dd = document.createElement("dd");
@@ -1347,6 +1447,7 @@
     setDeleteBusy(false);
     closeDialog(confirmModal);
     refreshManageList();
+    refreshConfirmWidget();
     showToast("Reservation " + id + " permanently deleted");
     var input = document.getElementById("manageQuery");
     if (input) {
@@ -1471,6 +1572,16 @@
       { title: "Mains", meta: "Set lunch, course two", group: "The menu", target: "set-lunch", keywords: "mains main course set lunch" },
       { title: "Brownie dessert", meta: "Set lunch, course three", group: "The menu", target: "set-lunch", keywords: "brownie dessert sweet set lunch" },
       { title: "Add-ons", meta: "Set lunch, on request", group: "The menu", target: "set-lunch", keywords: "add ons extras supplements set lunch" },
+      { title: "Guest favourites", meta: "À la carte plates guests order again", group: "The menu", target: "favourites", keywords: "guest favourites popular dishes a la carte highlights" },
+      { title: "Handmade Basil Tortellini Pasta", meta: "À la carte · with Lemon Basil Ricotta", group: "The menu", target: "favourites", keywords: "tortellini pasta basil lemon ricotta" },
+      { title: "Braised Broccoli Risotto", meta: "À la carte", group: "The menu", target: "favourites", keywords: "risotto broccoli vegetarian" },
+      { title: "Baked Lasagna", meta: "À la carte", group: "The menu", target: "favourites", keywords: "lasagna baked pasta" },
+      { title: "Tempura Cheese Balls & Asparagus Cheese Balls", meta: "À la carte small plates", group: "The menu", target: "favourites", keywords: "tempura cheese balls asparagus starters" },
+      { title: "Italian Tiramisu & Apple Crumble Tart", meta: "À la carte desserts", group: "The menu", target: "favourites", keywords: "tiramisu apple crumble tart dessert" },
+      { title: "Limoncello cocktails", meta: "Come Sit With Me · Meet Me at Sunset · It Felt Like Summer · Let's Not Go Home Yet", group: "The bar", target: "bar", keywords: "limoncello cocktails come sit with me meet me at sunset it felt like summer let's not go home yet" },
+      { title: "Zero-proof refreshers", meta: "Lemon Days · Basil State of Mind · Fresh Lime Water", group: "The bar", target: "bar", keywords: "zero proof alcohol free mocktail lemon days basil state of mind lime water" },
+      { title: "Guest reviews", meta: "Four five-star reviews from the Google listing", group: "The house", target: "reviews", keywords: "reviews ratings google guests testimonials" },
+      { title: "Dining types", meta: "À la carte (1+ PAX) · set lunch (min 5 PAX) · corporate inquiry", group: "The menu", action: "reserve", keywords: "dining type a la carte set lunch corporate private dining group inquiry pax" },
       { title: "Reserve a table", meta: "Request a table · confirmation by phone", group: "Actions", action: "reserve", keywords: "book booking table reservation reserve" },
       { title: "Manage or cancel a booking", meta: "Find a reservation stored on this device", group: "Actions", action: "manage", keywords: "cancel change manage booking reservation delete" },
       { title: "Terms & Conditions", meta: "Reservations, set lunch, cancellations", group: "Actions", action: "terms", keywords: "terms conditions legal cancellation policy" },

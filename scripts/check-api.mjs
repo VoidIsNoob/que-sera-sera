@@ -87,6 +87,16 @@ function daysFromToday(offset) {
   }).format(new Date(Date.now() + offset * 86400000));
 }
 
+/* Next date in the coming week that falls on a weekday or the weekend. */
+function nextDateMatching(test) {
+  for (let offset = 1; offset <= 7; offset += 1) {
+    const iso = daysFromToday(offset);
+    const day = new Date(iso + "T00:00:00Z").getUTCDay();
+    if (test(day)) return iso;
+  }
+  return daysFromToday(1);
+}
+
 function post(body, env) {
   return onRequestPost({
     request: new Request(BASE + "/api/reservations", {
@@ -205,6 +215,92 @@ const unboundDelete = await del("QSS-KEEP23", {});
 check("DELETE without a binding fails closed with 503", unboundDelete.status === 503);
 check("failing closed never removes the row", rowCount(db, "QSS-KEEP23") === 1);
 check("the service date helper matches the restaurant's day", todayIST().length === 10);
+
+console.log("dining types");
+function storedDiningType(id) {
+  const row = db.prepare("SELECT dining_type FROM reservations WHERE id = ?").get(id);
+  return row ? row.dining_type : null;
+}
+const weekday = nextDateMatching((day) => day >= 1 && day <= 5);
+const weekend = nextDateMatching((day) => day === 0 || day === 6);
+
+const soloCarte = await post(
+  booking({ id: "QSS-CARTE2", diningType: "alacarte", guests: 1, date: weekday, time: "19:30" }),
+  env
+);
+check("one guest à la carte is accepted", soloCarte.status === 201, "got " + soloCarte.status);
+check("the dining type is stored with the row", storedDiningType("QSS-CARTE2") === "alacarte");
+
+const legacy = await post(booking({ id: "QSS-LEGACY" }), env);
+check("a booking with no dining type defaults to à la carte", legacy.status === 201);
+check("the default dining type is stored", storedDiningType("QSS-LEGACY") === "alacarte");
+
+const lunchFour = await post(
+  booking({ id: "QSS-LUNCH4", diningType: "set-lunch", guests: 4, date: weekday, time: "13:00" }),
+  env
+);
+const lunchFourBody = await lunchFour.json();
+check(
+  "a set lunch for four is rejected",
+  lunchFour.status === 400 && Boolean(lunchFourBody.fields?.guests),
+  "got " + lunchFour.status
+);
+
+const lunchFive = await post(
+  booking({ id: "QSS-LUNCH5", diningType: "set-lunch", guests: 5, date: weekday, time: "13:00" }),
+  env
+);
+check("a set lunch for five is accepted", lunchFive.status === 201, "got " + lunchFive.status);
+check("the set lunch type is stored", storedDiningType("QSS-LUNCH5") === "set-lunch");
+
+const lunchWeekend = await post(
+  booking({ id: "QSS-LUNCH6", diningType: "set-lunch", guests: 5, date: weekend, time: "13:00" }),
+  env
+);
+const lunchWeekendBody = await lunchWeekend.json();
+check(
+  "a weekend set lunch is rejected",
+  lunchWeekend.status === 400 && Boolean(lunchWeekendBody.fields?.date),
+  "got " + lunchWeekend.status
+);
+
+const lunchLate = await post(
+  booking({ id: "QSS-LUNCH7", diningType: "set-lunch", guests: 5, date: weekday, time: "18:00" }),
+  env
+);
+const lunchLateBody = await lunchLate.json();
+check(
+  "a set lunch after 5 PM is rejected",
+  lunchLate.status === 400 && Boolean(lunchLateBody.fields?.time),
+  "got " + lunchLate.status
+);
+
+const corporateBig = await post(
+  booking({ id: "QSS-CRP224", diningType: "corporate", guests: 24, date: weekday, time: "13:00" }),
+  env
+);
+check("a corporate inquiry is accepted", corporateBig.status === 201);
+check("the corporate type is stored", storedDiningType("QSS-CRP224") === "corporate");
+
+const badDining = await post(booking({ id: "QSS-BADDN2", diningType: "bar" }), env);
+const badDiningBody = await badDining.json();
+check(
+  "a bar booking is not an accepted dining type",
+  badDining.status === 400 && Boolean(badDiningBody.fields?.diningType),
+  "got " + badDining.status
+);
+
+const readBack = await get("QSS-CRP224", env);
+const readBackBody = await readBack.json();
+check(
+  "GET returns the stored dining type",
+  readBack.status === 200 && readBackBody.booking?.diningType === "corporate"
+);
+
+for (const id of ["QSS-CARTE2", "QSS-LEGACY", "QSS-LUNCH5", "QSS-CRP224"]) {
+  await del(id, env);
+}
+check("dining-type bookings can be deleted again", rowCount(db, "QSS-CARTE2") === 0 && rowCount(db, "QSS-LUNCH5") === 0);
 
 db.close();
 

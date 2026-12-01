@@ -5,6 +5,10 @@
 --   npx wrangler d1 execute qss-bookings --remote --file=schema.sql
 -- Put the issued database id in wrangler.toml before deploying.
 --
+-- Existing databases: this file creates a table, it does not alter one. Apply
+-- migrations/0002-dining-type.sql once to add the dining type to a database
+-- created before that column existed.
+--
 -- Only what is needed to hold a table and to delete it again: no accounts,
 -- no email, no marketing fields. Cancelling a reservation runs
 -- DELETE FROM reservations (see functions/api/reservations/[id].js), which
@@ -18,6 +22,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   booking_date  TEXT    NOT NULL,
   booking_time  TEXT    NOT NULL,
   notes         TEXT    NOT NULL DEFAULT '',
+  dining_type   TEXT    NOT NULL DEFAULT 'alacarte',
   terms_version TEXT    NOT NULL,
   created_at    TEXT    NOT NULL
 );

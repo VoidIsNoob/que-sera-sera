@@ -13,6 +13,12 @@
 var ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export var ID_PATTERN = /^QSS-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
+/* Reservations are for restaurant dining only: no bar table booking. */
+var DINING_TYPES = { alacarte: true, "set-lunch": true, corporate: true };
+var SET_LUNCH_MIN_GUESTS = 5;
+var SET_LUNCH_OPEN_MINUTES = 12 * 60;
+var SET_LUNCH_CLOSE_MINUTES = 17 * 60;
+
 function json(body, status) {
   return new Response(JSON.stringify(body), {
     status: status || 200,
@@ -44,12 +50,22 @@ function isISODate(value) {
   );
 }
 
+function minutesSinceMidnight(value) {
+  var match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(value || ""));
+  if (!match) return NaN;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
 /* Mirrors the time input on the form: 12:00 to 23:30. */
 function isServiceTime(value) {
-  var match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
-  if (!match) return false;
-  var minutes = Number(match[1]) * 60 + Number(match[2]);
-  return minutes >= 12 * 60 && minutes <= 23 * 60 + 30;
+  var minutes = minutesSinceMidnight(value);
+  return !isNaN(minutes) && minutes >= 12 * 60 && minutes <= 23 * 60 + 30;
+}
+
+function isWeekend(isoDate) {
+  var parts = isoDate.split("-").map(Number);
+  var day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay();
+  return day === 0 || day === 6;
 }
 
 export function makeId() {
@@ -85,6 +101,15 @@ export function validateBooking(input) {
   }
   value.phone = phone;
 
+  /* Older clients send no dining type; the safe default is the à la carte
+     menu, which carries no party minimum. */
+  var diningType = typeof source.diningType === "string" ? source.diningType.trim() : "";
+  if (!diningType) diningType = "alacarte";
+  if (!Object.prototype.hasOwnProperty.call(DINING_TYPES, diningType)) {
+    errors.diningType = "That dining type cannot be requested here.";
+  }
+  value.diningType = diningType;
+
   var guests = Number(source.guests);
   if (!Number.isInteger(guests) || guests < 1 || guests > 40) {
     errors.guests = "Parties of 1 to 40 can be requested here.";
@@ -104,6 +129,23 @@ export function validateBooking(input) {
     errors.time = "A time between 12:00 and 23:30 is required.";
   }
   value.time = time;
+
+  /* The five-guest minimum and the weekday 12:00–5:00 PM window belong to
+     the set lunch package alone. */
+  if (diningType === "set-lunch") {
+    if (!errors.guests && guests < SET_LUNCH_MIN_GUESTS) {
+      errors.guests = "The set lunch is for five guests or more.";
+    }
+    if (!errors.date && isWeekend(date)) {
+      errors.date = "The set lunch is served Monday to Friday.";
+    }
+    if (!errors.time) {
+      var lunchMinutes = minutesSinceMidnight(time);
+      if (!isNaN(lunchMinutes) && (lunchMinutes < SET_LUNCH_OPEN_MINUTES || lunchMinutes > SET_LUNCH_CLOSE_MINUTES)) {
+        errors.time = "The set lunch is served from 12:00 PM to 5:00 PM.";
+      }
+    }
+  }
 
   var notes = typeof source.notes === "string" ? source.notes.trim() : "";
   if (notes.length > 240) {
@@ -135,6 +177,7 @@ export function rowToBooking(row) {
     date: row.booking_date,
     time: row.booking_time,
     notes: row.notes,
+    diningType: row.dining_type || "alacarte",
     createdAt: row.created_at
   };
 }
@@ -163,12 +206,13 @@ export async function onRequestPost(context) {
     date: value.date,
     time: value.time,
     notes: value.notes,
+    diningType: value.diningType,
     createdAt: new Date().toISOString()
   };
 
   try {
     await env.DB.prepare(
-      "INSERT INTO reservations (id, name, phone, guests, booking_date, booking_time, notes, terms_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO reservations (id, name, phone, guests, booking_date, booking_time, notes, dining_type, terms_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
       .bind(
         booking.id,
@@ -178,6 +222,7 @@ export async function onRequestPost(context) {
         booking.date,
         booking.time,
         booking.notes,
+        booking.diningType,
         value.termsVersion,
         booking.createdAt
       )
