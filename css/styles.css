@@ -755,7 +755,32 @@ input, textarea {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.7rem;
+  align-items: center;
+  gap: 1rem;
+}
+
+.btn--whatsapp {
+  background: transparent;
+  border: 1px solid var(--gold-fill);
+  color: var(--gold-fill);
+}
+
+.btn--whatsapp:hover {
+  background: var(--gold-fill);
+  color: var(--on-gold);
+  border-color: var(--gold-fill);
+  transform: translateY(-2px);
+}
+
+[data-theme="light"] .btn--whatsapp {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+[data-theme="light"] .btn--whatsapp:hover {
+  background: var(--gold-fill);
+  color: var(--on-gold);
+  border-color: var(--gold-fill);
 }
 
 .hero__meta {
