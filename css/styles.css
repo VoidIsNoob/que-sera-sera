@@ -3445,12 +3445,11 @@ body > .btn--whatsapp {
   display: none !important;
 }
 /* Move Floating WhatsApp Button to Top-Right Below Header */
-.hero ~ .btn--whatsapp,
-body > .btn--whatsapp,
-[class*="float"][class*="whatsapp"],
-.whatsapp-float {
+a[href*="wa.me"]:not(.hero__actions a):not(footer a) {
+  position: fixed !important;
   top: 5.5rem !important;
   bottom: auto !important;
   right: 1.5rem !important;
+  left: auto !important;
   z-index: 90 !important;
 }
