@@ -3395,15 +3395,21 @@ html.a11y-contrast dialog.modal {
     transform: none !important;
   }
 }
-/* Hero CTA Actions Override */
+/* Hero CTA Actions Final Fix */
+.hero__foot {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: end !important;
+}
+
 .hero .hero__foot .hero__actions,
 .hero__actions {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: wrap !important;
+  justify-content: flex-end !important;
   align-items: center !important;
-  gap: 1rem !important;
-  margin-top: 1.5rem !important;
+  gap: 0.85rem !important;
+  margin-top: 0 !important;
   position: relative !important;
   z-index: 5 !important;
 }
@@ -3411,16 +3417,16 @@ html.a11y-contrast dialog.modal {
 .hero .hero__foot .hero__actions > .btn,
 .hero__actions > .btn {
   position: static !important;
-  inset: auto !important;
   transform: none !important;
   margin: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 0.6rem !important;
-  min-height: 3.125rem !important;
-  padding: 0.85rem 1.65rem !important;
+  gap: 0.55rem !important;
+  height: 3.1rem !important;
+  padding: 0 1.5rem !important;
   white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
 
 .hero .hero__foot .hero__actions > .btn--whatsapp,
