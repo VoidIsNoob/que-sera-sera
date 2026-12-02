@@ -1,50 +1,16 @@
-{
-  "resources": [
-    {
-      "path": "/",
-      "headers": {
-        "Cache-Control": "public, max-age=3600",
-        "Vary": "Accept-Encoding"
-      }
-    },
-    {
-      "path": "/*.html",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
-        "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
-        "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
-      }
-    },
-    {
-      "path": "/fonts/*",
-      "headers": {
-        "Cache-Control": "public, max-age=31536000, immutable",
-        "Content-Security-Policy": "font-src 'self'",
-        "Cross-Origin-Resource-Policy": "cross-origin"
-      }
-    },
-    {
-      "path": "/css/*",
-      "headers": {
-        "Cache-Control": "public, max-age=86400, immutable",
-        "Content-Security-Policy": "style-src 'self' 'unsafe-inline'"
-      }
-    },
-    {
-      "path": "/js/*",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Content-Security-Policy": "script-src 'self'"
-      }
-    },
-    {
-      "path": "/favicon.svg",
-      "headers": {
-        "Cache-Control": "public, max-age=86400, immutable"
-      }
-    }
-  ]
-}
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/css/*
+  Cache-Control: public, max-age=86400
+
+/js/*
+  Cache-Control: public, max-age=86400
