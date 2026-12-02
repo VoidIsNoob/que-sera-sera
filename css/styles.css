@@ -3444,12 +3444,11 @@ html.a11y-contrast dialog.modal {
 body > .btn--whatsapp {
   display: none !important;
 }
-/* Move Floating WhatsApp Button to Top-Right Below Header */
-a[href*="wa.me"]:not(.hero__actions a):not(footer a) {
-  position: fixed !important;
-  top: 5.5rem !important;
-  bottom: auto !important;
-  right: 1.5rem !important;
-  left: auto !important;
-  z-index: 90 !important;
+/* Hide Extra Floating WhatsApp Button Completely */
+a[href*="wa.me"]:not(.hero a):not(footer a):not(dialog a):not(nav a) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 }
