@@ -3444,3 +3444,13 @@ html.a11y-contrast dialog.modal {
 body > .btn--whatsapp {
   display: none !important;
 }
+/* Move Floating WhatsApp Button to Top-Right Below Header */
+.hero ~ .btn--whatsapp,
+body > .btn--whatsapp,
+[class*="float"][class*="whatsapp"],
+.whatsapp-float {
+  top: 5.5rem !important;
+  bottom: auto !important;
+  right: 1.5rem !important;
+  z-index: 90 !important;
+}
