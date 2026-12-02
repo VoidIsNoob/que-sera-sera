@@ -3395,3 +3395,35 @@ html.a11y-contrast dialog.modal {
     transform: none !important;
   }
 }
+/* Hero CTA Actions Fix */
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  position: relative;
+  z-index: 2;
+}
+
+.hero__actions .btn {
+  position: static;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.125rem;
+  padding: 0.85rem 1.65rem;
+  white-space: nowrap;
+}
+
+.hero__actions .btn--whatsapp {
+  background: transparent;
+  color: #D4AF37;
+  border: 1px solid #D4AF37;
+}
+
+.hero__actions .btn--whatsapp:hover {
+  background: rgba(212, 175, 55, 0.14);
+}
