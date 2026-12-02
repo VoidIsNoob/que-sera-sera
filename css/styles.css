@@ -3440,3 +3440,7 @@ html.a11y-contrast dialog.modal {
 .hero__actions > .btn--whatsapp:hover {
   background: rgba(212, 175, 55, 0.14) !important;
 }
+.hero ~ .btn--whatsapp,
+body > .btn--whatsapp {
+  display: none !important;
+}
