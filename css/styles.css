@@ -3395,35 +3395,42 @@ html.a11y-contrast dialog.modal {
     transform: none !important;
   }
 }
-/* Hero CTA Actions Fix */
+/* Hero CTA Actions Override */
+.hero .hero__foot .hero__actions,
 .hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin-top: 1.5rem;
-  position: relative;
-  z-index: 2;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 1rem !important;
+  margin-top: 1.5rem !important;
+  position: relative !important;
+  z-index: 5 !important;
 }
 
-.hero__actions .btn {
-  position: static;
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 3.125rem;
-  padding: 0.85rem 1.65rem;
-  white-space: nowrap;
+.hero .hero__foot .hero__actions > .btn,
+.hero__actions > .btn {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.6rem !important;
+  min-height: 3.125rem !important;
+  padding: 0.85rem 1.65rem !important;
+  white-space: nowrap !important;
 }
 
-.hero__actions .btn--whatsapp {
-  background: transparent;
-  color: #D4AF37;
-  border: 1px solid #D4AF37;
+.hero .hero__foot .hero__actions > .btn--whatsapp,
+.hero__actions > .btn--whatsapp {
+  background: transparent !important;
+  color: #D4AF37 !important;
+  border: 1px solid #D4AF37 !important;
 }
 
-.hero__actions .btn--whatsapp:hover {
-  background: rgba(212, 175, 55, 0.14);
+.hero .hero__foot .hero__actions > .btn--whatsapp:hover,
+.hero__actions > .btn--whatsapp:hover {
+  background: rgba(212, 175, 55, 0.14) !important;
 }
