@@ -1486,58 +1486,6 @@
     });
   }
 
-  /* ---------- accessibility modal ---------- */
-  document.querySelectorAll("[data-open-a11y]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      openDialog(a11yModal);
-    });
-  });
-
-  /* ---------- search ---------- */
-  var searchInput = document.getElementById("siteSearch");
-  var searchResults = document.getElementById("searchResults");
-  var searchStatus = document.getElementById("searchStatus");
-  var searchClear = document.getElementById("searchClear");
-  var searchSuggestions = document.getElementById("searchSuggestions");
-  var searchItems = [];
-
-  function buildSearchIndex() {
-    searchItems = [
-      { title: "Set lunch", meta: "₹899++ per guest · Mon–Fri · 12:00–5:00 PM · minimum 5 guests", group: "The menu", target: "set-lunch", keywords: "set lunch menu prix fixe lunch deal weekday lunch" },
-      { title: "Starters", meta: "Set lunch, course one", group: "The menu", target: "set-lunch", keywords: "starters appetiser first course set lunch" },
-      { title: "Mains", meta: "Set lunch, course two", group: "The menu", target: "set-lunch", keywords: "mains main course set lunch" },
-      { title: "Brownie dessert", meta: "Set lunch, course three", group: "The menu", target: "set-lunch", keywords: "brownie dessert sweet set lunch" },
-      { title: "Add-ons", meta: "Set lunch, on request", group: "The menu", target: "set-lunch", keywords: "add ons extras supplements set lunch" },
-      { title: "Reserve a table", meta: "Request a table · confirmation by WhatsApp", group: "Actions", action: "reserve", keywords: "book booking table reservation reserve" },
-      { title: "Manage or cancel a booking", meta: "Find a reservation stored on this device", group: "Actions", action: "manage", keywords: "cancel change manage booking reservation delete" },
-      { title: "Terms & Conditions", meta: "Reservations, set lunch, WhatsApp cancellations", group: "Actions", action: "terms", keywords: "terms conditions legal cancellation policy" },
-      { title: "Privacy Policy", meta: "What is stored and how to delete it", group: "Actions", action: "privacy", keywords: "privacy data storage localstorage delete" },
-      { title: "Accessibility settings", meta: "Contrast, larger text, reduced motion", group: "Actions", action: "a11y", keywords: "accessibility a11y contrast text size motion disability" },
-      { title: "Phone numbers", meta: "+91 77000 04311 · +91 77000 04322", group: "Contact", target: "visit", keywords: "phone call whatsapp contact number" },
-      { title: "Address & directions", meta: "Andheri Lokhandwala, Andheri West, Mumbai 400053", group: "Contact", target: "visit", keywords: "address directions maps location lokhandwala andheri west parking" },
-      { title: "Set lunch hours", meta: "Mon–Fri 12:00 PM – 5:00 PM · other hours confirmed on booking", group: "Contact", target: "visit", keywords: "hours open timings lunch dinner bar" },
-      { title: "The bar", meta: "Cocktails, evening tables, low light", group: "The house", target: "bar", keywords: "bar cocktails drinks evening" },
-      { title: "The house", meta: "All-day eatery · European fine dining kitchen", group: "The house", target: "house", keywords: "about house kitchen european fine dining" },
-      { title: "WhatsApp the restaurant", meta: "Message +91 77000 04311 on WhatsApp", group: "Contact", action: "whatsapp", keywords: "whatsapp message restaurant contact table booking" }
-    ];
-
-    var faqButtons = document.querySelectorAll(".accordion__trigger");
-    faqButtons.forEach(function (button) {
-      var question = button.querySelector("span");
-      var panelId = button.getAttribute("aria-controls");
-      var panel = panelId ? document.getElementById(panelId) : null;
-      if (!question || !panel) return;
-      searchItems.push({
-        title: question.textContent.trim(),
-        meta: "Question in Before you ask",
-        group: "Questions",
-        target: "faq",
-        faq: panelId,
-        keywords: panel.textContent.trim()
-      });
-    });
-  }
-
   manageModal && manageModal.addEventListener("close", function () {
     pendingCancelId = null;
   });

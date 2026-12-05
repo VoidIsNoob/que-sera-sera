@@ -1,18 +1,12 @@
 # Que Sera Sera Restaurant & Bar - Crawl Directives
-# https://que-sera-sera.pages.dev/
+# https://que-serasera.pages.dev/
 
 User-agent: *
 Allow: /
 
-# Contact and reservation pages
-Allow: /#visit
-Allow: /#set-lunch
-Allow: /#bar
-
-# Disallow admin/internal paths (defense in depth)
+# Booking API and internal paths (defense in depth)
 Disallow: /api/
 Disallow: /.git/
 Disallow: /functions/
 
-# Priority pages for search engines
-Sitemap: https://que-sera-sera.pages.dev/sitemap.xml
+Sitemap: https://que-serasera.pages.dev/sitemap.xml
