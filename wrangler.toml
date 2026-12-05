@@ -1,19 +1,3 @@
-# Cloudflare Pages, with the booking database bound as DB.
-#
-# `database_id` is issued by Cloudflare, not by this repository:
-#   npx wrangler d1 create qss-bookings
-# paste the id it prints here (or copy it from the Pages dashboard under
-# Settings > Functions > D1 database bindings). The zeros below are a
-# placeholder and will be rejected by wrangler until replaced.
-#
-# Apply the schema once per database:
-#   npx wrangler d1 execute qss-bookings --remote --file=schema.sql
-
 name = "que-sera-sera"
-compatibility_date = "2026-11-27"
+compatibility_date = "2026-12-05"
 pages_build_output_dir = "."
-
-[[d1_databases]]
-binding = "DB"
-database_name = "qss-bookings"
-database_id = "00000000-0000-0000-0000-000000000000"
