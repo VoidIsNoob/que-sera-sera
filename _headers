@@ -19,6 +19,12 @@
       }
     },
     {
+      "path": "/og-image.png",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, immutable"
+      }
+    },
+    {
       "path": "/fonts/*",
       "headers": {
         "Cache-Control": "public, max-age=31536000, immutable",

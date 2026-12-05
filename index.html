@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preload" href="fonts/bodoni-moda-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jost-variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=10">
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="restaurant">
@@ -19,13 +19,17 @@
   <meta property="og:description" content="An all-day eatery, European fine-dining kitchen and cocktail bar in Andheri West, Mumbai. Set lunch ₹899++ per guest, Mon–Fri 12:00–5:00 PM.">
   <meta property="og:url" content="https://que-sera-sera.pages.dev/">
   <meta property="og:locale" content="en_IN">
-  <meta property="og:image" content="https://que-sera-sera.pages.dev/favicon.svg">
+  <meta property="og:image" content="https://que-sera-sera.pages.dev/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Que Sera Sera Restaurant and Bar, Andheri Lokhandwala, Mumbai">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Que Sera Sera Restaurant &amp; Bar">
   <meta name="twitter:description" content="Andheri Lokhandwala, Andheri West, Mumbai 400053. Set lunch ₹899++ per guest.">
-  <meta name="twitter:image" content="https://que-sera-sera.pages.dev/favicon.svg">
+  <meta name="twitter:image" content="https://que-sera-sera.pages.dev/og-image.png">
+  <meta name="twitter:image:alt" content="Que Sera Sera Restaurant and Bar, Andheri Lokhandwala, Mumbai">
 
   <!-- JSON-LD Structured Data: Restaurant + BarOrPub -->
   <script type="application/ld+json">
@@ -35,9 +39,8 @@
       {
         "@type": "Restaurant",
         "name": "Que Sera Sera Restaurant &amp; Bar",
-        "image": "https://que-sera-sera.pages.dev/favicon.svg",
-        "telephone": "+917700004311",
-        "telephone": "+917700004322",
+        "image": "https://que-sera-sera.pages.dev/og-image.png",
+        "telephone": ["+917700004311", "+917700004322"],
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "Andheri Lokhandwala",
@@ -70,7 +73,7 @@
       {
         "@type": "BarOrPub",
         "name": "Que Sera Sera Bar",
-        "image": "https://que-sera-sera.pages.dev/favicon.svg",
+        "image": "https://que-sera-sera.pages.dev/og-image.png",
         "telephone": "+917700004311",
         "address": {
           "@type": "PostalAddress",
@@ -98,7 +101,6 @@
   }
   </script>
 
-  <script>document.documentElement.classList.remove('no-js');</script>
 </head>
 <body id="top">
 
@@ -425,10 +427,14 @@
               </div>
             </dl>
 
-            <a class="btn btn--gold" href="#" id="lunchWhatsappBtn" target="_blank" rel="noopener">
+            <a class="btn btn--gold" href="https://wa.me/917700004311?text=Hi%20Que%20Sera%20Sera%2C%20I%20would%20like%20to%20book%20the%20%E2%82%B9899%2B%2B%20Set%20Lunch%20(Min%205%20PAX)." id="lunchWhatsappBtn" data-wa-lunch target="_blank" rel="noopener">
               Book for five or more
               <svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg>
+              <span class="sr-only">(opens in a new tab)</span>
             </a>
+            <p class="fineprint">
+              <a class="link-underline" href="set-lunch.html">Read the full set lunch page</a>
+            </p>
           </div>
 
           <div class="lunch__menu reveal" aria-label="Set lunch courses">
@@ -551,6 +557,12 @@
         <p class="fineprint favourites__note">
           À la carte portions and prices are confirmed at the table and move with the season.
           These dishes are not part of the ₹899++ set lunch.
+        </p>
+        <p class="favourites__note">
+          <a class="text-btn" href="menu.html">
+            See the full menu
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg>
+          </a>
         </p>
       </div>
     </section>

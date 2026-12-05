@@ -107,8 +107,18 @@ if (!/filter\(function \(booking\) \{\s*return booking\.id !== id;/.test(sources
 if (!/var REMOTE_API = "\/api";/.test(sources.js)) {
   fail("booking API base is not wired into the client");
 }
-if (!/deleteReservationRemotely\(id\)/.test(sources.js)) {
-  fail("cancel flow does not call the database delete");
+if (!/deleteReservationRemotely\(id,\s*stored && stored\.phone\)/.test(sources.js)) {
+  fail("cancel flow does not send the booking phone number with the delete");
+}
+if (!/crypto\.getRandomValues/.test(sources.js)) {
+  fail("booking codes are not generated from crypto.getRandomValues");
+}
+/* 1b. No executable inline script: the CSP is script-src 'self' with no hash.
+   JSON-LD data blocks are not executable and are allowed. */
+const executableInline = sources.html.match(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>/gi);
+if (executableInline) fail("executable inline <script> present: " + executableInline.join(", "));
+if (!/href="https:\/\/wa\.me\/917700004311\?text=[^"]*Set%20Lunch/.test(sources.html)) {
+  fail("set lunch WhatsApp link has no working fallback URL");
 }
 if (!/postReservation\(booking\)/.test(sources.js)) {
   fail("reservation submit does not write through to the booking API");

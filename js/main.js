@@ -18,6 +18,10 @@
   var docEl = document.documentElement;
   var body = document.body;
 
+  /* The no-script class is dropped here, not by an inline script, so the page
+     can ship a strict script-src 'self' CSP with no hash to maintain. */
+  docEl.classList.remove("no-js");
+
   /* ---------- WhatsApp message builder ---------- */
   var WHATSAPP_NUMBER = "917700004311";
   var WHATSAPP_BASE = "https://wa.me/" + WHATSAPP_NUMBER;
@@ -99,16 +103,43 @@
   /* Keeps every WhatsApp link on the page carrying the details already typed
      into the reservation form. */
   function syncWhatsappLinks() {
+    /* Pages without the reservation form (set-lunch.html, menu.html) have no
+       details to sync, and their hand-written messages must stay as authored. */
+    if (!document.getElementById("reservationForm")) return;
     var booking = readFormFields();
     var links = document.querySelectorAll('a[href^="https://wa.me/"]');
     for (var i = 0; i < links.length; i += 1) {
       /* The confirmation link and the widget carry a saved booking reference,
          not the half-filled form, so the form must not rewrite them. */
       if (links[i].hasAttribute("data-wa-confirm")) continue;
+      /* The set lunch link keeps its own wording; see syncLunchWhatsappLink. */
+      if (links[i].hasAttribute("data-wa-lunch")) continue;
       var match = links[i].getAttribute("href").match(/wa\.me\/(\d+)/);
       if (!match) continue;
       links[i].setAttribute("href", waUrl(match[1], booking));
     }
+  }
+
+  /* The set lunch button ships with a real WhatsApp URL in the markup, so it
+     works with JavaScript off. Once the guest fills the booking form, their
+     date, time and party size are folded into that same message. */
+  var LUNCH_WHATSAPP_TEXT = "Hi Que Sera Sera, I would like to book the ₹899++ Set Lunch (Min 5 PAX).";
+
+  function syncLunchWhatsappLink(useForm) {
+    var link = document.getElementById("lunchWhatsappBtn");
+    if (!link) return;
+    var lines = [LUNCH_WHATSAPP_TEXT];
+    if (useForm) {
+      var booking = readFormFields();
+      var date = /^\d{4}-\d{2}-\d{2}$/.test(booking.date) ? formatDate(booking.date) : booking.date;
+      var time = /^\d{2}:\d{2}$/.test(booking.time) ? formatTime(booking.time) : booking.time;
+      if (date) lines.push("Date: " + escapeField(date));
+      if (time) lines.push("Time: " + escapeField(time));
+      if (booking.guests && Number(booking.guests) >= SET_LUNCH_MIN_GUESTS) {
+        lines.push("Guests: " + escapeField(booking.guests) + " PAX");
+      }
+    }
+    link.setAttribute("href", WHATSAPP_BASE + "?text=" + encodeURIComponent(lines.join("\n")));
   }
 
   function composeWhatsappFromForm() {
@@ -147,19 +178,20 @@
   }
 
   window.addEventListener("DOMContentLoaded", function () {
-    var lunchBtn = document.getElementById("lunchWhatsappBtn");
-    if (lunchBtn) {
-      lunchBtn.addEventListener("click", function (event) {
-        event.preventDefault();
-        window.open(composeWhatsappFromForm(), "_blank", "noopener");
-      });
-    }
     initBarAgeGate();
     syncWhatsappLinks();
     refreshConfirmWidget();
     var form = document.getElementById("reservationForm");
-    if (form) form.addEventListener("input", syncWhatsappLinks);
-    if (form) form.addEventListener("change", syncWhatsappLinks);
+    if (form) {
+      form.addEventListener("input", function () {
+        syncWhatsappLinks();
+        syncLunchWhatsappLink(true);
+      });
+      form.addEventListener("change", function () {
+        syncWhatsappLinks();
+        syncLunchWhatsappLink(true);
+      });
+    }
   });
 
 
@@ -226,8 +258,10 @@
   }
 
   /* Resolves once the row is gone from the database. A 404 means it is already
-     gone, which is the state we want; anything else is a real failure. */
-  function deleteReservationRemotely(id) {
+     gone, which is the state we want; anything else is a real failure.
+     The server only deletes when the booking code AND the phone number on the
+     row match, so the stored phone travels with the request. */
+  function deleteReservationRemotely(id, phone) {
     var controller = typeof AbortController === "function" ? new AbortController() : null;
     var timer = controller
       ? window.setTimeout(function () { controller.abort(); }, 8000)
@@ -238,11 +272,17 @@
     return fetch(REMOTE_API + "/reservations/" + encodeURIComponent(id), {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: normalizePhone(phone) }),
       keepalive: true,
       signal: controller ? controller.signal : undefined
     }).then(function (response) {
       stopTimer();
       if (response.ok || response.status === 404) return true;
+      /* 400 means the code + phone pair matches no row: already deleted, or a
+         record written before phones were normalized. Nothing is left for this
+         device to remove remotely, so the local copy can still go. Everything
+         else (429, 5xx, a missing phone) is a real failure. */
+      if (response.status === 400 && normalizePhone(phone)) return true;
       throw new Error("delete failed with " + response.status);
     }, function (error) {
       stopTimer();
@@ -259,13 +299,32 @@
     return d.length > 10 ? d.slice(-10) : d;
   }
 
+  /* A booking code is a reference, not a password: it is paired with the
+     guest's phone number on every read and cancel. 8 random characters from
+     crypto.getRandomValues, in two groups (QSS-8F3K-92LP), so codes cannot be
+     guessed or enumerated. */
+  var CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
   function makeReservationId() {
-    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    var out = "";
-    for (var i = 0; i < 6; i += 1) {
-      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    var bytes = new Uint8Array(8);
+    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (var b = 0; b < bytes.length; b += 1) bytes[b] = Math.floor(Math.random() * 256);
     }
-    return "QSS-" + out;
+    var out = "";
+    for (var i = 0; i < bytes.length; i += 1) {
+      /* 32 characters, and 256 is a multiple of 32, so this stays unbiased. */
+      out += CODE_ALPHABET.charAt(bytes[i] % CODE_ALPHABET.length);
+    }
+    return "QSS-" + out.slice(0, 4) + "-" + out.slice(4);
+  }
+
+  /* The 10 significant digits, matching the server's normalization. */
+  function normalizePhone(value) {
+    var digits = String(value == null ? "" : value).replace(/\D/g, "").replace(/^0+/, "");
+    if (digits.length > 10) digits = digits.slice(-10);
+    return digits.length === 10 ? digits : "";
   }
 
   function formatDate(iso) {
@@ -1468,14 +1527,19 @@
       var reachedDatabase = Boolean(stored && stored.synced === true);
 
       setDeleteBusy(true);
-      var removal = apiEnabled() ? deleteReservationRemotely(id) : Promise.resolve(true);
+      /* The stored record carries the phone number the row was written with;
+         the server refuses the delete without it. */
+      var removal = apiEnabled()
+        ? deleteReservationRemotely(id, stored && stored.phone)
+        : Promise.resolve(true);
 
       removal.then(function () {
         finishCancellation(id);
       }).catch(function () {
         setDeleteBusy(false);
         if (reachedDatabase) {
-          /* The row still exists remotely, so the device copy stays too. */
+          /* The row could not be confirmed gone (rate limit or an outage), so
+             the device copy stays and the guest is told where to finish. */
           showToast("Could not delete the booking record. Message +91 77000 04311 on WhatsApp to cancel.");
           return;
         }

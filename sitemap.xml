@@ -6,7 +6,6 @@
 
   <url>
     <loc>https://que-sera-sera.pages.dev/</loc>
-    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <!-- Structured data: Restaurant + BarOrPub -->
@@ -14,29 +13,37 @@
   </url>
 
   <url>
+    <loc>https://que-sera-sera.pages.dev/set-lunch.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://que-sera-sera.pages.dev/menu.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
     <loc>https://que-sera-sera.pages.dev/#house</loc>
-    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
     <loc>https://que-sera-sera.pages.dev/#set-lunch</loc>
-    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
 
   <url>
     <loc>https://que-sera-sera.pages.dev/#bar</loc>
-    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
     <loc>https://que-sera-sera.pages.dev/#visit</loc>
-    <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

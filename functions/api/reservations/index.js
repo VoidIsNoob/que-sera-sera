@@ -1,17 +1,28 @@
 /**
- * POST /api/reservations — record a booking request.
+ * /api/reservations — booking creation, verified lookup and verified cancel.
  *
  * Cloudflare Pages Function. The D1 binding is `DB` (see wrangler.toml).
- * This file also holds the field rules and row mapping shared with
- * [id].js, so validation lives in one place.
+ * This file also holds the field rules, the booking-code rules and the row
+ * mapping shared with [id].js, so validation lives in one place.
  *
- * The client sends the same payload it stores on the device, including the
- * reservation ID it generated, so the local record and the database row
- * always share one identifier.
+ * Access model
+ * ------------
+ * A booking code is never enough on its own. Reading or cancelling a booking
+ * requires BOTH the code and the phone number the table was booked with, so a
+ * code that leaks (a screenshot, a shared message) cannot be replayed by
+ * someone who does not hold the phone. Codes are generated with
+ * crypto.getRandomValues, so they cannot be enumerated either.
+ *
+ * The only endpoint that returns many rows is the admin list, which requires
+ * `Authorization: Bearer <ADMIN_API_KEY>` and is compared in constant time.
+ * There is no unauthenticated listing path.
  */
 
-var ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export var ID_PATTERN = /^QSS-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+var CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/* 8 characters in two groups, e.g. QSS-8F3K-92LP. */
+export var BOOKING_CODE_PATTERN = /^QSS-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+/* Kept as an alias for modules written against the old name. */
+export var ID_PATTERN = BOOKING_CODE_PATTERN;
 
 /* Reservations are for restaurant dining only: no bar table booking. */
 var DINING_TYPES = { alacarte: true, "set-lunch": true, corporate: true };
@@ -19,13 +30,29 @@ var SET_LUNCH_MIN_GUESTS = 5;
 var SET_LUNCH_OPEN_MINUTES = 12 * 60;
 var SET_LUNCH_CLOSE_MINUTES = 17 * 60;
 
-function json(body, status) {
+/* Verification attempts: 5 per IP per rolling minute. */
+var RATE_WINDOW_MS = 60 * 1000;
+var RATE_MAX_ATTEMPTS = 5;
+var RATE_RETENTION_MS = 10 * 60 * 1000;
+
+var ADMIN_PAGE_DEFAULT = 50;
+var ADMIN_PAGE_MAX = 200;
+/* A short key is a misconfiguration, not a secret. Fail closed. */
+var ADMIN_KEY_MIN_LENGTH = 16;
+
+export function json(body, status, extraHeaders) {
+  var headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  };
+  if (extraHeaders) {
+    Object.keys(extraHeaders).forEach(function (name) {
+      headers[name] = extraHeaders[name];
+    });
+  }
   return new Response(JSON.stringify(body), {
     status: status || 200,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
-    }
+    headers: headers
   });
 }
 
@@ -68,20 +95,51 @@ function isWeekend(isoDate) {
   return day === 0 || day === 6;
 }
 
-export function makeId() {
-  var bytes = new Uint8Array(6);
-  if (globalThis.crypto && globalThis.crypto.getRandomValues) {
-    globalThis.crypto.getRandomValues(bytes);
-  } else {
-    for (var i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  var out = "";
-  for (var j = 0; j < bytes.length; j += 1) {
-    /* 32 characters, and 256 is a multiple of 32, so this stays unbiased. */
-    out += ID_ALPHABET.charAt(bytes[j] % ID_ALPHABET.length);
-  }
-  return "QSS-" + out;
+/* ---------- phone helpers ---------- */
+
+/* One canonical form for storage and comparison: the 10 significant digits.
+   "+91 77000 04311" and "917700004311" both become "7700004311". */
+export function normalizePhone(value) {
+  var digits = String(value == null ? "" : value).replace(/\D/g, "");
+  digits = digits.replace(/^0+/, "");
+  if (digits.length > 10) digits = digits.slice(-10);
+  return digits.length === 10 ? digits : "";
 }
+
+export function formatPhone(normalized) {
+  if (!normalized || normalized.length !== 10) return "";
+  return "+91 " + normalized.slice(0, 5) + " " + normalized.slice(5);
+}
+
+/* Public responses never carry the full number. */
+export function maskPhone(normalized) {
+  if (!normalized || normalized.length !== 10) return "";
+  return "+91 ******" + normalized.slice(-4);
+}
+
+/* ---------- booking codes ---------- */
+
+export function makeBookingCode() {
+  var cryptoImpl = globalThis.crypto;
+  if (!cryptoImpl || typeof cryptoImpl.getRandomValues !== "function") {
+    /* Fail closed: a predictable code would defeat the point of the code. */
+    throw new Error("secure_random_unavailable");
+  }
+  var bytes = new Uint8Array(8);
+  cryptoImpl.getRandomValues(bytes);
+  var out = "";
+  for (var i = 0; i < bytes.length; i += 1) {
+    /* 32 characters, and 256 is a multiple of 32, so this stays unbiased. */
+    out += CODE_ALPHABET.charAt(bytes[i] % CODE_ALPHABET.length);
+  }
+  return "QSS-" + out.slice(0, 4) + "-" + out.slice(4);
+}
+
+export function normalizeCode(value) {
+  return String(value == null ? "" : value).trim().toUpperCase();
+}
+
+/* ---------- validation ---------- */
 
 export function validateBooking(input) {
   var source = input && typeof input === "object" ? input : {};
@@ -95,11 +153,15 @@ export function validateBooking(input) {
   value.name = name;
 
   var phone = typeof source.phone === "string" ? source.phone.trim() : "";
-  var digits = phone.replace(/\D/g, "");
-  if (digits.length < 10 || digits.length > 13 || phone.length > 20) {
+  var phoneDigits = phone.replace(/\D/g, "");
+  if (phoneDigits.length < 10 || phoneDigits.length > 13 || phone.length > 20) {
     errors.phone = "A phone number with 10 to 13 digits is required.";
   }
-  value.phone = phone;
+  /* Stored normalized so a lookup with any equivalent formatting matches. */
+  value.phone = normalizePhone(phone);
+  if (!value.phone && !errors.phone) {
+    errors.phone = "A phone number with 10 to 13 digits is required.";
+  }
 
   /* Older clients send no dining type; the safe default is the à la carte
      menu, which carries no party minimum. */
@@ -159,20 +221,21 @@ export function validateBooking(input) {
   }
   value.termsVersion = termsVersion;
 
-  var id = typeof source.id === "string" ? source.id.trim().toUpperCase() : "";
-  if (id && !ID_PATTERN.test(id)) {
-    errors.id = "That reservation ID is not usable.";
+  var code = normalizeCode(source.bookingCode || source.id);
+  if (code && !BOOKING_CODE_PATTERN.test(code)) {
+    errors.id = "That booking code is not usable.";
   }
-  value.id = id;
+  value.code = code;
 
   return { errors: errors, value: value, ok: Object.keys(errors).length === 0 };
 }
 
-export function rowToBooking(row) {
+/* ---------- row mapping ---------- */
+
+function baseBooking(row) {
   return {
-    id: row.id,
+    id: row.booking_code,
     name: row.name,
-    phone: row.phone,
     guests: Number(row.guests),
     date: row.booking_date,
     time: row.booking_time,
@@ -181,6 +244,161 @@ export function rowToBooking(row) {
     createdAt: row.created_at
   };
 }
+
+/* The guest who just created the booking gets their own number back, in a
+   readable form, because the confirmation screen shows it. */
+export function rowToBooking(row) {
+  var booking = baseBooking(row);
+  var phone = normalizePhone(row.phone);
+  booking.phone = formatPhone(phone) || String(row.phone || "");
+  return booking;
+}
+
+/* Anything read back later is masked: enough to recognise the booking, not
+   enough to be worth harvesting. */
+export function toPublicBooking(row) {
+  var booking = baseBooking(row);
+  booking.phone = maskPhone(normalizePhone(row.phone));
+  return booking;
+}
+
+/* ---------- IP rate limiting ---------- */
+
+export function clientIp(request) {
+  var headers = request.headers;
+  var raw = headers.get("CF-Connecting-IP") || headers.get("X-Forwarded-For") || "";
+  var first = String(raw).split(",")[0].trim();
+  return (first || "unknown").slice(0, 64);
+}
+
+/**
+ * Counts one verification attempt for this IP in the current minute.
+ * Returns { limited, retryAfter } or { error: true } when the shared counter
+ * cannot be written. A limiter that silently stops counting is worse than no
+ * limiter, so callers fail closed on `error`.
+ */
+export async function rateLimit(env, request) {
+  var windowStart = Math.floor(Date.now() / RATE_WINDOW_MS) * RATE_WINDOW_MS;
+  var key = clientIp(request) + "|" + windowStart;
+  try {
+    await env.DB.prepare(
+      "INSERT INTO api_rate_limits (ip_key, hits, window_start) VALUES (?, 1, ?) " +
+        "ON CONFLICT(ip_key) DO UPDATE SET hits = hits + 1"
+    )
+      .bind(key, windowStart)
+      .run();
+    var row = await env.DB.prepare("SELECT hits FROM api_rate_limits WHERE ip_key = ?").bind(key).first();
+    var hits = row ? Number(row.hits) : RATE_MAX_ATTEMPTS + 1;
+
+    if (hits === 1) {
+      /* New window: drop counters nobody can be inside of any more. */
+      await env.DB.prepare("DELETE FROM api_rate_limits WHERE window_start < ?")
+        .bind(windowStart - RATE_RETENTION_MS)
+        .run();
+    }
+
+    if (hits > RATE_MAX_ATTEMPTS) {
+      var retryAfter = Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS - Date.now()) / 1000));
+      return { limited: true, retryAfter: retryAfter };
+    }
+    return { limited: false };
+  } catch (error) {
+    return { error: true };
+  }
+}
+
+export function rateLimitedResponse(retryAfter) {
+  return json(
+    { error: "rate_limited", message: "Too many attempts. Please wait a minute and try again." },
+    429,
+    { "Retry-After": String(retryAfter) }
+  );
+}
+
+/* ---------- admin authentication ---------- */
+
+async function constantTimeEqual(a, b) {
+  var encoder = new TextEncoder();
+  var pair = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(a)),
+    crypto.subtle.digest("SHA-256", encoder.encode(b))
+  ]);
+  var left = new Uint8Array(pair[0]);
+  var right = new Uint8Array(pair[1]);
+  var diff = 0;
+  for (var i = 0; i < left.length; i += 1) diff |= left[i] ^ right[i];
+  return diff === 0;
+}
+
+/**
+ * Checks `Authorization: Bearer <ADMIN_API_KEY>`. Both sides are hashed first,
+ * so the comparison never depends on length, and every byte is always read.
+ * A missing or undersized key fails closed: with no key configured there is
+ * no way to list reservations at all.
+ */
+export async function isAuthorizedAdmin(request, env) {
+  var expected = env && typeof env.ADMIN_API_KEY === "string" ? env.ADMIN_API_KEY : "";
+  if (expected.length < ADMIN_KEY_MIN_LENGTH) return false;
+  var header = request.headers.get("Authorization") || "";
+  var match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  if (!match) return false;
+  try {
+    return await constantTimeEqual(match[1], expected);
+  } catch (error) {
+    return false;
+  }
+}
+
+/* ---------- shared verified lookup / delete ---------- */
+
+/* DELETE bodies are allowed, but the query string is the fallback. */
+export async function phoneFromRequest(request, url) {
+  var fromQuery = normalizePhone(url.searchParams.get("phone"));
+  if (fromQuery) return fromQuery;
+  try {
+    var payload = await request.json();
+    return normalizePhone(payload && payload.phone);
+  } catch (error) {
+    return "";
+  }
+}
+
+export function verificationRequired() {
+  return json(
+    {
+      error: "verification_required",
+      message: "A booking code and the phone number used to book are both required."
+    },
+    400
+  );
+}
+
+/* Deliberately identical for "no such booking" and "wrong phone": the caller
+   learns whether their pair is right, never whether a code exists. */
+export function verificationFailed() {
+  return json(
+    {
+      error: "verification_failed",
+      message: "That booking code and phone number do not match a booking."
+    },
+    400
+  );
+}
+
+export async function findVerifiedBooking(env, code, phone) {
+  return env.DB.prepare("SELECT * FROM reservations WHERE booking_code = ? AND phone = ?")
+    .bind(code, phone)
+    .first();
+}
+
+export async function deleteVerifiedBooking(env, code, phone) {
+  var result = await env.DB.prepare("DELETE FROM reservations WHERE booking_code = ? AND phone = ?")
+    .bind(code, phone)
+    .run();
+  return result && result.meta ? Number(result.meta.changes) : 0;
+}
+
+/* ---------- handlers ---------- */
 
 export async function onRequestPost(context) {
   var request = context.request;
@@ -198,10 +416,17 @@ export async function onRequestPost(context) {
   if (!checked.ok) return json({ error: "validation", fields: checked.errors }, 400);
 
   var value = checked.value;
+  var code;
+  try {
+    code = value.code || makeBookingCode();
+  } catch (error) {
+    return json({ error: "unavailable" }, 503);
+  }
+
   var booking = {
-    id: value.id || makeId(),
+    id: code,
     name: value.name,
-    phone: value.phone,
+    phone: formatPhone(value.phone),
     guests: value.guests,
     date: value.date,
     time: value.time,
@@ -212,12 +437,12 @@ export async function onRequestPost(context) {
 
   try {
     await env.DB.prepare(
-      "INSERT INTO reservations (id, name, phone, guests, booking_date, booking_time, notes, dining_type, terms_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO reservations (booking_code, name, phone, guests, booking_date, booking_time, notes, dining_type, terms_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
       .bind(
         booking.id,
         booking.name,
-        booking.phone,
+        value.phone,
         booking.guests,
         booking.date,
         booking.time,
@@ -237,4 +462,85 @@ export async function onRequestPost(context) {
   return json({ booking: booking }, 201);
 }
 
-export { json };
+/**
+ * GET /api/reservations
+ *   ?code=QSS-…&phone=…        one booking, phone masked (5 attempts/minute/IP)
+ *   Authorization: Bearer …    the full list (admin only, paginated)
+ * Anything else is refused: there is no public listing.
+ */
+export async function onRequestGet(context) {
+  var request = context.request;
+  var env = context.env;
+  if (!env || !env.DB) return json({ error: "unavailable" }, 503);
+
+  var url = new URL(request.url);
+
+  if (request.headers.has("Authorization")) {
+    if (!(await isAuthorizedAdmin(request, env))) {
+      return json({ error: "unauthorized" }, 401);
+    }
+    var requested = Number(url.searchParams.get("limit"));
+    var limit =
+      Number.isFinite(requested) && requested > 0
+        ? Math.min(Math.floor(requested), ADMIN_PAGE_MAX)
+        : ADMIN_PAGE_DEFAULT;
+    var rows;
+    try {
+      rows = await env.DB.prepare("SELECT * FROM reservations ORDER BY created_at DESC LIMIT ?")
+        .bind(limit)
+        .all();
+    } catch (error) {
+      return json({ error: "lookup_failed" }, 500);
+    }
+    var list = rows && rows.results ? rows.results : [];
+    return json({ bookings: list.map(rowToBooking), count: list.length, limit: limit });
+  }
+
+  var code = normalizeCode(url.searchParams.get("code") || url.searchParams.get("id"));
+  var phone = normalizePhone(url.searchParams.get("phone"));
+  if (!code || !phone) return verificationRequired();
+  if (!BOOKING_CODE_PATTERN.test(code)) return verificationFailed();
+
+  var gate = await rateLimit(env, request);
+  if (gate.error) return json({ error: "unavailable" }, 503);
+  if (gate.limited) return rateLimitedResponse(gate.retryAfter);
+
+  var row;
+  try {
+    row = await findVerifiedBooking(env, code, phone);
+  } catch (error) {
+    return json({ error: "lookup_failed" }, 500);
+  }
+  if (!row) return verificationFailed();
+  return json({ booking: toPublicBooking(row) });
+}
+
+/**
+ * DELETE /api/reservations?code=…&phone=…
+ * Cancels only when the code AND the phone match the row, then deletes the row
+ * outright. There is no soft-delete: a cancelled booking leaves nothing behind.
+ */
+export async function onRequestDelete(context) {
+  var request = context.request;
+  var env = context.env;
+  if (!env || !env.DB) return json({ error: "unavailable" }, 503);
+
+  var url = new URL(request.url);
+  var code = normalizeCode(url.searchParams.get("code") || url.searchParams.get("id"));
+  var phone = await phoneFromRequest(request, url);
+  if (!code || !phone) return verificationRequired();
+  if (!BOOKING_CODE_PATTERN.test(code)) return verificationFailed();
+
+  var gate = await rateLimit(env, request);
+  if (gate.error) return json({ error: "unavailable" }, 503);
+  if (gate.limited) return rateLimitedResponse(gate.retryAfter);
+
+  var changes;
+  try {
+    changes = await deleteVerifiedBooking(env, code, phone);
+  } catch (error) {
+    return json({ error: "delete_failed" }, 500);
+  }
+  if (!changes) return verificationFailed();
+  return json({ deleted: true, id: code });
+}
