@@ -438,6 +438,17 @@ check("a weekend set lunch is rejected", lunchWeekend.status === 400 && Boolean(
 const lunchLate = await post(booking({ id: "QSS-LNCH-77PP", diningType: "set-lunch", guests: 5, date: weekday, time: "18:00" }), env);
 check("a set lunch after 5 PM is rejected", lunchLate.status === 400 && Boolean(lunchLate.body.fields?.time), "got " + lunchLate.status);
 
+const lunchLastSlot = await post(booking({ id: "QSS-LNCH-88RR", diningType: "set-lunch", guests: 5, date: weekday, time: "16:00" }), env);
+check("a set lunch starting at 4 PM is accepted", lunchLastSlot.status === 201, "got " + lunchLastSlot.status);
+
+const lunchFivePm = await post(booking({ id: "QSS-LNCH-99SS", diningType: "set-lunch", guests: 5, date: weekday, time: "17:00" }), env);
+check(
+  "a set lunch starting at 5 PM is rejected",
+  lunchFivePm.status === 400 && Boolean(lunchFivePm.body.fields?.time),
+  "got " + lunchFivePm.status
+);
+check("the rejected 5 PM set lunch writes nothing", rowCount(db, "QSS-LNCH-99SS") === 0);
+
 const corporateBig = await post(booking({ id: "QSS-CRPR-22QQ", diningType: "corporate", guests: 24, date: weekday, time: "13:00" }), env);
 check("a corporate inquiry is accepted", corporateBig.status === 201);
 check("the corporate type is stored", storedDiningType("QSS-CRPR-22QQ") === "corporate");
@@ -448,13 +459,41 @@ check("a bar booking is not an accepted dining type", badDining.status === 400 &
 const readBack = await readByCode("QSS-CRPR-22QQ", env, { phone: PHONE });
 check("GET returns the stored dining type", readBack.status === 200 && readBack.body.booking?.diningType === "corporate");
 
-for (const code of ["QSS-CART-22JJ", "QSS-LEGC-22KK", "QSS-LNCH-55MM", "QSS-CRPR-22QQ"]) {
+for (const code of ["QSS-CART-22JJ", "QSS-LEGC-22KK", "QSS-LNCH-55MM", "QSS-LNCH-88RR", "QSS-CRPR-22QQ"]) {
   await cancelByCodeWithBody(code, env, { body: { phone: PHONE } });
 }
 check(
   "dining-type bookings can be deleted again",
   rowCount(db, "QSS-CART-22JJ") === 0 && rowCount(db, "QSS-LNCH-55MM") === 0
 );
+
+console.log("booking spam controls");
+const honeypot = await post(
+  booking({ id: "QSS-BOTS-11AA", website: "https://spam.test" }),
+  env
+);
+check("a filled honeypot is rejected", honeypot.status === 400 && honeypot.body.error === "rejected", "got " + honeypot.status);
+check("a honeypot submission writes nothing", rowCount(db, "QSS-BOTS-11AA") === 0);
+
+const floodIp = "203.0.113.88";
+let floodBlocked = null;
+for (let attempt = 1; attempt <= 6; attempt += 1) {
+  const response = await post(booking({ id: "QSS-FLOD-1" + attempt + "AA" }), env, floodIp);
+  if (attempt <= 5) {
+    check("booking " + attempt + " from one IP is created", response.status === 201, "got " + response.status);
+  } else {
+    floodBlocked = response;
+  }
+}
+check("the sixth booking from one IP is 429", floodBlocked && floodBlocked.status === 429, "got " + (floodBlocked && floodBlocked.status));
+check("the booking 429 carries Retry-After", Boolean(floodBlocked && floodBlocked.headers.get("Retry-After")));
+check("the blocked booking writes nothing", rowCount(db, "QSS-FLOD-16AA") === 0);
+
+const otherIpBooking = await post(booking({ id: "QSS-OTHR-22BB" }), env);
+check("another IP can still create a booking", otherIpBooking.status === 201, "got " + otherIpBooking.status);
+
+await post(booking({ id: "QSS-HNP2-33CC", company: "Spam Co" }), env);
+check("the second honeypot field is rejected too", rowCount(db, "QSS-HNP2-33CC") === 0);
 
 db.close();
 

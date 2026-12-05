@@ -28,12 +28,18 @@ export var ID_PATTERN = BOOKING_CODE_PATTERN;
 var DINING_TYPES = { alacarte: true, "set-lunch": true, corporate: true };
 var SET_LUNCH_MIN_GUESTS = 5;
 var SET_LUNCH_OPEN_MINUTES = 12 * 60;
-var SET_LUNCH_CLOSE_MINUTES = 17 * 60;
+/* The set lunch ends at 5:00 PM, so 4:00 PM is the last start time. */
+var SET_LUNCH_LAST_START_MINUTES = 16 * 60;
 
 /* Verification attempts: 5 per IP per rolling minute. */
 var RATE_WINDOW_MS = 60 * 1000;
 var RATE_MAX_ATTEMPTS = 5;
 var RATE_RETENTION_MS = 10 * 60 * 1000;
+
+/* Booking creation: 5 per IP per 10 minutes, enough for a household or a
+   restaurant host filling in bookings, far too few for a bot flood. */
+var POST_RATE_WINDOW_MS = 10 * 60 * 1000;
+var POST_RATE_MAX_ATTEMPTS = 5;
 
 var ADMIN_PAGE_DEFAULT = 50;
 var ADMIN_PAGE_MAX = 200;
@@ -203,8 +209,8 @@ export function validateBooking(input) {
     }
     if (!errors.time) {
       var lunchMinutes = minutesSinceMidnight(time);
-      if (!isNaN(lunchMinutes) && (lunchMinutes < SET_LUNCH_OPEN_MINUTES || lunchMinutes > SET_LUNCH_CLOSE_MINUTES)) {
-        errors.time = "The set lunch is served from 12:00 PM to 5:00 PM.";
+      if (!isNaN(lunchMinutes) && (lunchMinutes < SET_LUNCH_OPEN_MINUTES || lunchMinutes > SET_LUNCH_LAST_START_MINUTES)) {
+        errors.time = "The set lunch is served from 12:00 PM to 5:00 PM, with the last start time at 4:00 PM.";
       }
     }
   }
@@ -272,14 +278,17 @@ export function clientIp(request) {
 }
 
 /**
- * Counts one verification attempt for this IP in the current minute.
+ * Counts one attempt for this IP in the current window of its scope.
  * Returns { limited, retryAfter } or { error: true } when the shared counter
  * cannot be written. A limiter that silently stops counting is worse than no
  * limiter, so callers fail closed on `error`.
+ *
+ * The scope keeps verification attempts and booking creations in separate
+ * buckets, so a lookup cannot use up a guest's ability to book.
  */
-export async function rateLimit(env, request) {
-  var windowStart = Math.floor(Date.now() / RATE_WINDOW_MS) * RATE_WINDOW_MS;
-  var key = clientIp(request) + "|" + windowStart;
+async function countAttempt(env, request, scope, windowMs, max) {
+  var windowStart = Math.floor(Date.now() / windowMs) * windowMs;
+  var key = scope + "|" + clientIp(request) + "|" + windowStart;
   try {
     await env.DB.prepare(
       "INSERT INTO api_rate_limits (ip_key, hits, window_start) VALUES (?, 1, ?) " +
@@ -288,7 +297,7 @@ export async function rateLimit(env, request) {
       .bind(key, windowStart)
       .run();
     var row = await env.DB.prepare("SELECT hits FROM api_rate_limits WHERE ip_key = ?").bind(key).first();
-    var hits = row ? Number(row.hits) : RATE_MAX_ATTEMPTS + 1;
+    var hits = row ? Number(row.hits) : max + 1;
 
     if (hits === 1) {
       /* New window: drop counters nobody can be inside of any more. */
@@ -297,14 +306,35 @@ export async function rateLimit(env, request) {
         .run();
     }
 
-    if (hits > RATE_MAX_ATTEMPTS) {
-      var retryAfter = Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS - Date.now()) / 1000));
+    if (hits > max) {
+      var retryAfter = Math.max(1, Math.ceil((windowStart + windowMs - Date.now()) / 1000));
       return { limited: true, retryAfter: retryAfter };
     }
     return { limited: false };
   } catch (error) {
     return { error: true };
   }
+}
+
+/* Reads and cancels: 5 attempts per IP per minute. */
+export function rateLimit(env, request) {
+  return countAttempt(env, request, "verify", RATE_WINDOW_MS, RATE_MAX_ATTEMPTS);
+}
+
+/* Booking creation: 5 rows per IP per 10 minutes. */
+export function postRateLimit(env, request) {
+  return countAttempt(env, request, "post", POST_RATE_WINDOW_MS, POST_RATE_MAX_ATTEMPTS);
+}
+
+/* A hidden input no guest can see or tab to. Only scripted form fillers put
+   anything in it, so a filled field is a bot. */
+var HONEYPOT_FIELDS = ["website", "company"];
+
+export function isHoneypotTripped(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  return HONEYPOT_FIELDS.some(function (field) {
+    return typeof payload[field] === "string" && payload[field].trim().length > 0;
+  });
 }
 
 export function rateLimitedResponse(retryAfter) {
@@ -411,6 +441,17 @@ export async function onRequestPost(context) {
   } catch (error) {
     return json({ error: "invalid_json" }, 400);
   }
+
+  if (isHoneypotTripped(payload)) {
+    return json(
+      { error: "rejected", message: "This request could not be processed." },
+      400
+    );
+  }
+
+  var gate = await postRateLimit(env, request);
+  if (gate.error) return json({ error: "unavailable" }, 503);
+  if (gate.limited) return rateLimitedResponse(gate.retryAfter);
 
   var checked = validateBooking(payload);
   if (!checked.ok) return json({ error: "validation", fields: checked.errors }, 400);

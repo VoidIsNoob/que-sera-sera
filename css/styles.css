@@ -2335,6 +2335,14 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   opacity: 0.65;
 }
 
+.form-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .form-note {
   display: flex;
   align-items: flex-start;

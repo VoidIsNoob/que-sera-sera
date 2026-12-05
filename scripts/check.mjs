@@ -58,6 +58,9 @@ banned.forEach((term) => {
 );
 
 /* 4. Zero external assets: fonts, styles, scripts, images. */
+/* A canonical or alternate link names a URL, it never loads one, so it is not
+   an external asset request. */
+const withoutMetaLinks = combined.replace(/<link[^>]*\brel=["'](?:canonical|alternate)["'][^>]*>/gi, "");
 const externalPatterns = [
   /<script[^>]+src=["']https?:/i,
   /<link[^>]+href=["']https?:/i,
@@ -69,7 +72,7 @@ const externalPatterns = [
   /unpkg\.com/i
 ];
 externalPatterns.forEach((pattern) => {
-  if (pattern.test(combined)) fail(`external asset reference matched ${pattern}`);
+  if (pattern.test(withoutMetaLinks)) fail(`external asset reference matched ${pattern}`);
 });
 
 /* 5. Self-hosted faces actually referenced. */

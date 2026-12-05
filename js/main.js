@@ -229,6 +229,11 @@
     return Boolean(REMOTE_API) && window.location.protocol !== "file:";
   }
 
+  function honeypotValue() {
+    var field = document.getElementById("resWebsite");
+    return field ? String(field.value || "").trim() : "";
+  }
+
   function postReservation(booking) {
     return fetch(REMOTE_API + "/reservations", {
       method: "POST",
@@ -242,7 +247,9 @@
         time: booking.time,
         notes: booking.notes,
         diningType: booking.diningType,
-        termsVersion: TERMS_VERSION
+        termsVersion: TERMS_VERSION,
+        /* Hidden from guests; only an automated form filler fills it in. */
+        website: honeypotValue()
       })
     }).then(function (response) {
       if (!response.ok) {
@@ -372,7 +379,8 @@
      12:00–5:00 PM window. Everything else is a straight 1 to 40 party. */
   var SET_LUNCH_MIN_GUESTS = 5;
   var SET_LUNCH_OPEN_MINUTES = 12 * 60;
-  var SET_LUNCH_CLOSE_MINUTES = 17 * 60;
+  /* The package ends at 5:00 PM, so 4:00 PM is the last start time. */
+  var SET_LUNCH_LAST_START_MINUTES = 16 * 60;
 
   function todayISO() {
     var d = new Date();
@@ -1032,8 +1040,8 @@
       firstInvalid = firstInvalid || time;
     } else if (isSetLunch) {
       var minutes = minutesOf(time.value);
-      if (!isNaN(minutes) && (minutes < SET_LUNCH_OPEN_MINUTES || minutes > SET_LUNCH_CLOSE_MINUTES)) {
-        setFieldError(time, "The set lunch is served from 12:00 PM to 5:00 PM.");
+      if (!isNaN(minutes) && (minutes < SET_LUNCH_OPEN_MINUTES || minutes > SET_LUNCH_LAST_START_MINUTES)) {
+        setFieldError(time, "The set lunch is served from 12:00 PM to 5:00 PM, with the last start time at 4:00 PM.");
         firstInvalid = firstInvalid || time;
       }
     }
