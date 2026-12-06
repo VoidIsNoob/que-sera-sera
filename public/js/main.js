@@ -1885,6 +1885,24 @@
     }
   });
 
+  /* Floating WhatsApp button: tuck it away whenever a regular in-page WhatsApp
+     button is on screen, so the two never sit on top of each other. */
+  (function () {
+    var widget = document.getElementById("contactWidget");
+    if (!widget || !("IntersectionObserver" in window)) return;
+    var targets = document.querySelectorAll('a.btn[href^="https://wa.me/"]');
+    if (!targets.length) return;
+    var onScreen = new Set();
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) onScreen.add(entry.target);
+        else onScreen.delete(entry.target);
+      });
+      widget.classList.toggle("is-tucked", onScreen.size > 0);
+    });
+    targets.forEach(function (target) { observer.observe(target); });
+  })();
+
   /* A deep link to a dialog (for future phases) */
   var hash = window.location.hash;
   if (hash === "#reserve-dialog") openReservation(null);
