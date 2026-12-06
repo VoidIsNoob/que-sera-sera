@@ -6,9 +6,9 @@
 import { readFile } from "node:fs/promises";
 
 const files = {
-  html: "index.html",
-  css: "css/styles.css",
-  js: "js/main.js"
+  html: "public/index.html",
+  css: "public/css/styles.css",
+  js: "public/js/main.js"
 };
 
 const sources = Object.fromEntries(

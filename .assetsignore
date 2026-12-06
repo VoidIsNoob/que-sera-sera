@@ -1,9 +1,0 @@
-schema.sql
-wrangler.toml
-AGENTS.md
-CONSTRAINTS.md
-load-test.js
-.review
-scripts
-.git
-.gitignore

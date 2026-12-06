@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/check.mjs && node scripts/check-api.mjs && node --check js/main.js"
+    "check": "node scripts/check.mjs && node scripts/check-api.mjs && node --check public/js/main.js"
   }
 }
