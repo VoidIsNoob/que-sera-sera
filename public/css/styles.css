@@ -1763,6 +1763,23 @@ input, textarea {
   width: 1.05rem;
   height: 1.05rem;
 }
+
+/* Tucked away while an in-page WhatsApp button is on screen (see main.js),
+   so the floating button never overlaps the hero or section buttons. */
+.contact-widget {
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s var(--ease),
+    background-color 0.25s var(--ease),
+    opacity 0.25s var(--ease),
+    visibility 0.25s var(--ease);
+}
+.contact-widget.is-tucked {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.75rem);
+}
 .contact-widget:hover {
   transform: translateY(-3px);
   background: var(--gold-soft);
