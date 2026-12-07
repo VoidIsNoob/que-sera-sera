@@ -1620,8 +1620,8 @@ em { font-style: normal; }
 .reserve-band__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7rem;
-}
+  gap: 0.7rem; min-width: 0; max-width: 100%; }
+.reserve-band__actions .btn { white-space: normal; text-align: center; justify-content: center; }
 
 /* ---------- 15. Footer ---------- */
 .site-footer {
