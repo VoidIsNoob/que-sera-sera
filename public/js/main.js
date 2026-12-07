@@ -1885,22 +1885,52 @@
     }
   });
 
-  /* Floating WhatsApp button: tuck it away whenever a regular in-page WhatsApp
-     button is on screen, so the two never sit on top of each other. */
+  /* Floating WhatsApp button: tuck it away whenever it would sit on top of a
+     link, button or form control, so it never blocks anything. It comes back
+     (after a short pause, to avoid flicker) once nothing is underneath it. */
   (function () {
     var widget = document.getElementById("contactWidget");
-    if (!widget || !("IntersectionObserver" in window)) return;
-    var targets = document.querySelectorAll('a.btn[href^="https://wa.me/"]');
-    if (!targets.length) return;
-    var onScreen = new Set();
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) onScreen.add(entry.target);
-        else onScreen.delete(entry.target);
-      });
-      widget.classList.toggle("is-tucked", onScreen.size > 0);
-    });
-    targets.forEach(function (target) { observer.observe(target); });
+    if (!widget) return;
+    var CONTROLS = "a[href], button, input, select, textarea, summary";
+    var PAD = 12; /* breathing room, and covers the small slide when tucked */
+    var frame = 0;
+    var showTimer = 0;
+    function overlapsControl() {
+      var w = widget.getBoundingClientRect();
+      var nodes = document.querySelectorAll(CONTROLS);
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (widget.contains(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        if (r.right <= w.left - PAD || r.left >= w.right + PAD ||
+            r.bottom <= w.top - PAD || r.top >= w.bottom + PAD) continue;
+        var cs = getComputedStyle(el);
+        if (cs.visibility === "hidden" || cs.display === "none") continue;
+        if (el.closest("dialog:not([open]), [hidden]")) continue;
+        return true;
+      }
+      return false;
+    }
+    function update() {
+      frame = 0;
+      if (overlapsControl()) {
+        window.clearTimeout(showTimer);
+        showTimer = 0;
+        widget.classList.add("is-tucked");
+      } else if (!showTimer && widget.classList.contains("is-tucked")) {
+        showTimer = window.setTimeout(function () {
+          showTimer = 0;
+          if (!overlapsControl()) widget.classList.remove("is-tucked");
+        }, 350);
+      }
+    }
+    function schedule() {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
   })();
 
   /* A deep link to a dialog (for future phases) */
