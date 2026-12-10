@@ -1062,6 +1062,7 @@
     var list = readReservations();
     list.unshift(saved);
     writeReservations(list);
+    clearDraft();
     lastReservationId = saved.id;
 
     if (resSubmit) {
@@ -1118,6 +1119,11 @@
       return;
     }
 
+    if (navigator.onLine === false) {
+      showToast("You appear to be offline. Your details are kept, so reconnect and press send again.");
+      return;
+    }
+
     if (resSubmit) {
       resSubmit.classList.add("is-loading");
       resSubmit.setAttribute("aria-busy", "true");
@@ -1150,6 +1156,55 @@
     });
   }
 
+  /* ---------- keep a half-filled booking form across reloads and app switches ---------- */
+  var KEY_DRAFT = "qss_draft"; /* sessionStorage: gone when the tab is closed */
+  var DRAFT_FIELDS = ["resName", "resPhone", "resGuests", "resDate", "resTime", "resNotes"];
+
+  function saveDraft() {
+    try {
+      var draft = { dining: selectedDiningType() };
+      DRAFT_FIELDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) draft[id] = el.value;
+      });
+      sessionStorage.setItem(KEY_DRAFT, JSON.stringify(draft));
+    } catch (err) {}
+  }
+
+  function clearDraft() {
+    try { sessionStorage.removeItem(KEY_DRAFT); } catch (err) {}
+  }
+
+  function restoreDraft() {
+    var draft = null;
+    try { draft = JSON.parse(sessionStorage.getItem(KEY_DRAFT) || "null"); } catch (err) {}
+    if (!draft) return;
+    DRAFT_FIELDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && typeof draft[id] === "string" && draft[id] !== "") el.value = draft[id];
+    });
+    if (typeof draft.dining === "string" && /^[a-z-]+$/.test(draft.dining)) {
+      var radio = document.querySelector('input[name="diningType"][value="' + draft.dining + '"]');
+      if (radio && !radio.checked) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  }
+
+  if (reservationForm) {
+    reservationForm.addEventListener("input", saveDraft);
+    reservationForm.addEventListener("change", saveDraft);
+    restoreDraft();
+  }
+
+  window.addEventListener("offline", function () {
+    showToast("You are offline. You can keep browsing; sending a booking needs a connection.");
+  });
+  window.addEventListener("online", function () {
+    showToast("Back online.");
+  });
+
   var copyResIdBtn = document.getElementById("copyResId");
   if (copyResIdBtn) {
     copyResIdBtn.addEventListener("click", function () {
@@ -1166,7 +1221,7 @@
   /* ---------- WhatsApp booking send ---------- */
   var resSubmit = document.getElementById("resSubmit");
   var whatsappNotice = document.getElementById("whatsappNotice");
-  if (resSubmit && resSubmit.getAttribute("data-whatsapp-reserve")) {
+  if (resSubmit && resSubmit.hasAttribute("data-whatsapp-reserve")) {
     resSubmit.addEventListener("click", function () {
       if (!reservationForm) return;
       if (!validateReservation()) {
@@ -1178,6 +1233,10 @@
         openTerms(function () {
           if (resSubmit) resSubmit.click();
         });
+        return;
+      }
+      if (navigator.onLine === false) {
+        showToast("You appear to be offline. Your details are kept, so reconnect and press send again.");
         return;
       }
       if (resSubmit) {
