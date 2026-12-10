@@ -302,7 +302,11 @@ input, textarea {
 
 /* A button with a small link under it: the link is centred beneath the button. */
 .cta-stack { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; width: fit-content; max-width: 100%; }
-.cta-stack .btn { max-width: 100%; }
+.cta-stack .btn {
+  max-width: 100%;
+  white-space: normal; /* long labels wrap instead of running off the screen */
+  text-align: center;
+}
 .cta-stack .fineprint { margin: 0; text-align: center; }
 
 .link-underline {
@@ -402,8 +406,8 @@ input, textarea {
 }
 
 .icon-btn {
-  width: 2.55rem;
-  height: 2.55rem;
+  width: min(2.55rem, 44px);
+  height: min(2.55rem, 44px);
   display: inline-grid;
   place-items: center;
   border: 1px solid var(--line);
@@ -414,8 +418,8 @@ input, textarea {
     background-color 0.22s ease;
 }
 .icon-btn .icon {
-  width: 1.08rem;
-  height: 1.08rem;
+  width: min(1.08rem, 20px);
+  height: min(1.08rem, 20px);
 }
 .icon-btn:hover {
   color: var(--gold);
@@ -602,7 +606,7 @@ input, textarea {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: min(0.5rem, 8px);
 }
 .header__hours {
   font-size: 0.68rem;
@@ -2886,13 +2890,13 @@ html.a11y-contrast dialog.modal {
 }
 
 /* ---------- 21. Responsive ---------- */
-@media (max-width: 1180px) {
+@media (max-width: 73.75em) {
   .header__hours {
     display: none;
   }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 67.5em) {
   .nav--desktop {
     display: none;
   }
@@ -2929,7 +2933,7 @@ html.a11y-contrast dialog.modal {
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 61.25em) {
   .hero__meta {
     grid-template-columns: 1fr 1fr;
     gap: 1.1rem 1.5rem;
@@ -2993,7 +2997,7 @@ html.a11y-contrast dialog.modal {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 53.75em) {
   .float-chip {
     font-size: 0.62rem;
     padding: 0.42rem 0.75rem;
@@ -3008,7 +3012,7 @@ html.a11y-contrast dialog.modal {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .hero {
     padding-top: 1.5rem;
   }
@@ -3125,7 +3129,7 @@ html.a11y-contrast dialog.modal {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 32.5em) {
   .hero__place {
     font-size: 0.6rem;
     letter-spacing: 0.14em;
@@ -3452,7 +3456,7 @@ html.a11y-contrast dialog.modal {
   color: var(--gold);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .error-page__footer {
     flex-direction: column;
   }
@@ -3481,3 +3485,6 @@ html.a11y-contrast dialog.modal {
     transform: none !important;
   }
 }
+
+/* Taps respond at once and never trigger double-tap zoom; pinch zoom still works. */
+a, button, summary, input, select, textarea, label { touch-action: manipulation; }
