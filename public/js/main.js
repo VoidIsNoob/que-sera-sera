@@ -526,10 +526,13 @@
     docEl.classList.toggle("a11y-contrast", Boolean(prefs.contrast));
     docEl.classList.toggle("a11y-large", Boolean(prefs.large));
     docEl.classList.toggle("a11y-reduced", Boolean(prefs.motion));
+    /* Read by the hero scroll choreography (CSS + JS) to disable pinning. */
+    docEl.setAttribute("data-reduced-motion", prefs.motion ? "true" : "false");
     a11yInputs.forEach(function (input) {
       var key = input.getAttribute("data-a11y");
       input.checked = Boolean(prefs[key]);
     });
+    if (typeof updatePastryScroll === "function") updatePastryScroll();
   }
 
   applyA11y(a11yPrefs);
@@ -574,6 +577,104 @@
   }, { passive: true });
   window.addEventListener("resize", updateScrollUI);
   updateScrollUI();
+
+  /* ---------- exploded pastry hero scroll ---------- */
+  var heroTrack = document.getElementById("heroTrack");
+  var pastryLayers = [
+    { el: document.getElementById("pastry-layer-1"), offset: -54 },
+    { el: document.getElementById("pastry-layer-2"), offset: -18 },
+    { el: document.getElementById("pastry-layer-3"), offset: 18 },
+    { el: document.getElementById("pastry-layer-4"), offset: 54 }
+  ];
+  var pastryCalloutAt = [0.20, 0.40, 0.60, 0.80];
+  var pastryCallouts = [];
+  var pastryStepButtons = Array.prototype.slice.call(document.querySelectorAll("[data-pastry-step]"));
+  var pastryMotionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+  var pastryQueued = false;
+
+  function pastryReduced() {
+    return Boolean(pastryMotionQuery && pastryMotionQuery.matches) ||
+      docEl.getAttribute("data-reduced-motion") === "true" ||
+      docEl.classList.contains("a11y-reduced");
+  }
+
+  function setPastryProgress(progress) {
+    var p = Math.min(1, Math.max(0, progress));
+    pastryLayers.forEach(function (layer) {
+      if (!layer.el) return;
+      var y = Math.round(layer.offset * p * 100) / 100;
+      layer.el.setAttribute("transform", "translate(0, " + y + ")");
+    });
+    pastryCallouts.forEach(function (callout, index) {
+      if (callout) callout.classList.toggle("is-visible", p >= pastryCalloutAt[index]);
+    });
+    var stepIndex = p >= 0.80 ? 3 : p >= 0.60 ? 2 : p >= 0.40 ? 1 : 0;
+    pastryStepButtons.forEach(function (button, index) {
+      var active = index === stepIndex;
+      button.classList.toggle("is-active", active);
+      if (active) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+  }
+
+  function updatePastryScroll() {
+    pastryQueued = false;
+    if (!heroTrack) return;
+    if (pastryReduced()) {
+      setPastryProgress(1);
+      return;
+    }
+    var rect = heroTrack.getBoundingClientRect();
+    var progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height - window.innerHeight)));
+    setPastryProgress(progress);
+  }
+
+  function requestPastryUpdate() {
+    if (pastryQueued) return;
+    pastryQueued = true;
+    window.requestAnimationFrame(updatePastryScroll);
+  }
+
+  function closestPastryLayer(index) {
+    var layer = document.getElementById("pastry-layer-" + (index + 1));
+    var callout = pastryCallouts[index];
+    return callout || layer;
+  }
+
+  if (heroTrack) {
+    for (var pastryIndex = 0; pastryIndex < 4; pastryIndex++) {
+      pastryCallouts.push(document.querySelector('.pastry-callout[data-callout="' + (pastryIndex + 1) + '"]'));
+    }
+
+    window.addEventListener("scroll", requestPastryUpdate, { passive: true });
+    window.addEventListener("resize", requestPastryUpdate);
+    if (pastryMotionQuery) {
+      if (pastryMotionQuery.addEventListener) {
+        pastryMotionQuery.addEventListener("change", updatePastryScroll);
+      } else if (pastryMotionQuery.addListener) {
+        pastryMotionQuery.addListener(updatePastryScroll);
+      }
+    }
+
+    pastryStepButtons.forEach(function (button, index) {
+      button.addEventListener("click", function () {
+        var target = pastryCalloutAt[index];
+        if (pastryReduced()) {
+          var layer = closestPastryLayer(index);
+          if (layer && layer.scrollIntoView) layer.scrollIntoView({ block: "center", behavior: "auto" });
+          return;
+        }
+        var rect = heroTrack.getBoundingClientRect();
+        var distance = Math.max(1, rect.height - window.innerHeight);
+        var top = (window.scrollY || window.pageYOffset) + rect.top + target * distance;
+        window.scrollTo({ top: top, behavior: "smooth" });
+      });
+    });
+
+    updatePastryScroll();
+  }
 
   /* ---------- reveal ---------- */
   var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

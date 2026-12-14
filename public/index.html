@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preload" href="fonts/bodoni-moda-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jost-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
@@ -224,6 +224,8 @@
   <main id="main" tabindex="-1">
     <!-- Hero -->
     <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero__track" id="heroTrack">
+        <div class="hero__stage" id="heroStage">
       <div class="hero__rings" aria-hidden="true">
         <svg class="hero__ring hero__ring--left" viewBox="0 0 600 900" fill="none" preserveAspectRatio="xMidYMid meet">
           <circle cx="90" cy="380" r="250" stroke="currentColor" stroke-width="1"/>
@@ -237,24 +239,20 @@
         </svg>
       </div>
 
-      <div class="hero__inner container">
+      <div class="hero__grid">
+        <div class="hero__copy">
         <p class="hero__place">
           <svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>
           Andheri Lokhandwala <span aria-hidden="true">·</span> Andheri West, Mumbai
         </p>
 
         <div class="hero__title-wrap">
-          <span class="float-chip float-chip--a">European fine dining</span>
-          <span class="float-chip float-chip--b">Cocktail bar</span>
-          <span class="float-chip float-chip--c">All-day eatery</span>
-
           <h1 class="hero__title" id="heroTitle">
             <span class="hero__line">Que Sera</span>
             <span class="hero__line hero__line--accent">Sera</span>
           </h1>
         </div>
 
-        <div class="hero__foot">
           <p class="hero__lede">
             An all-day eatery, a European fine-dining kitchen and a cocktail bar.
             <em>Whatever will be, will be</em> — the table is set either way.
@@ -270,6 +268,126 @@
             </a>
           </div>
         </div>
+
+        <div class="hero__visual">
+          <div class="hero-pastry-stage" id="pastryStage">
+            <svg class="pastry-svg" viewBox="0 0 480 460" role="img" aria-labelledby="pastryTitle pastryDesc">
+              <title id="pastryTitle">Exploded Mille-Feuille layer diagram</title>
+              <desc id="pastryDesc">A four-layer laminated pastry cross-section, separating vertically on scroll into caramelized puff crown, Madagascar vanilla cream, 72-hour laminated pastry and single-origin ganache base on a stoneware plate.</desc>
+              <defs>
+                <linearGradient id="qss-puff" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#f0d48a"/>
+                  <stop offset="0.45" stop-color="#d4af37"/>
+                  <stop offset="1" stop-color="#9c6b22"/>
+                </linearGradient>
+                <linearGradient id="qss-glaze" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f4e3ad"/>
+                  <stop offset="1" stop-color="#c98a2e"/>
+                </linearGradient>
+                <linearGradient id="qss-cream" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fbf7ef"/>
+                  <stop offset="0.6" stop-color="#efe3c8"/>
+                  <stop offset="1" stop-color="#d6c19a"/>
+                </linearGradient>
+                <linearGradient id="qss-lamination" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e2bf6b"/>
+                  <stop offset="0.5" stop-color="#c8963a"/>
+                  <stop offset="1" stop-color="#9a6b26"/>
+                </linearGradient>
+                <linearGradient id="qss-ganache" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#4b2d19"/>
+                  <stop offset="0.55" stop-color="#2a180e"/>
+                  <stop offset="1" stop-color="#150c07"/>
+                </linearGradient>
+                <linearGradient id="qss-plate" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#4a4640"/>
+                  <stop offset="0.5" stop-color="#2c2925"/>
+                  <stop offset="1" stop-color="#171513"/>
+                </linearGradient>
+              </defs>
+
+              <g class="pastry-guides" aria-hidden="true" fill="none">
+                <circle cx="330" cy="228" r="150" stroke="var(--gold)" stroke-width="1" opacity=".2"/>
+                <circle cx="330" cy="228" r="118" stroke="var(--gold)" stroke-width="1" opacity=".12"/>
+                <line x1="336" y1="26" x2="336" y2="442" stroke="var(--gold)" stroke-width="1" stroke-dasharray="2 6" opacity=".3"/>
+              </g>
+
+              <!-- 01 / Caramelized puff crown -->
+              <g id="pastry-layer-1">
+                <g class="pastry-callout" data-callout="1">
+                  <line x1="12" y1="136" x2="202" y2="136"/>
+                  <text x="12" y="126">01 / CARAMELIZED PUFF CROWN</text>
+                </g>
+                <path d="M256 126 C282 114 300 122 322 118 C348 113 372 118 392 116 C404 115 416 119 416 128 L414 150 C414 156 404 158 392 158 L278 158 C266 158 256 155 256 149 Z" fill="url(#qss-puff)" stroke="#f4efe6" stroke-opacity=".3" stroke-width="1"/>
+                <path d="M262 126 C286 116 304 123 324 119 C348 114 372 119 390 117 C400 116 410 119 411 126 C400 122 388 124 376 128 C352 136 332 130 312 132 C292 134 274 130 262 134 Z" fill="url(#qss-glaze)" opacity=".85"/>
+                <path d="M280 137 L272 154 M308 135 L301 154 M336 136 L331 155 M364 134 L361 154 M390 136 L389 154" fill="none" stroke="#6b4a18" stroke-width="1" opacity=".4"/>
+                <path d="M258 148 C298 152 360 152 413 148" fill="none" stroke="#f4efe6" stroke-width="1" opacity=".28"/>
+                <circle cx="300" cy="123" r="1.4" fill="#fbf7ef" opacity=".85"/>
+                <circle cx="346" cy="120" r="1.1" fill="#fbf7ef" opacity=".8"/>
+                <circle cx="382" cy="122" r="1.3" fill="#fbf7ef" opacity=".8"/>
+                <circle cx="274" cy="128" r="1" fill="#fbf7ef" opacity=".7"/>
+                <circle cx="320" cy="130" r="3.2" fill="#8a5a1f" opacity=".85"/>
+                <circle cx="320" cy="130" r="1.2" fill="#f0d48a"/>
+                <circle cx="366" cy="128" r="2.6" fill="#8a5a1f" opacity=".85"/>
+                <circle cx="366" cy="128" r="1" fill="#f0d48a"/>
+              </g>
+
+              <!-- 02 / Madagascar vanilla cream -->
+              <g id="pastry-layer-2">
+                <g class="pastry-callout" data-callout="2">
+                  <line x1="12" y1="194" x2="202" y2="194"/>
+                  <text x="12" y="184">02 / MADAGASCAR VANILLA CREAM</text>
+                </g>
+                <path d="M252 184 C264 178 274 188 288 184 C304 179 318 187 334 183 C352 178 366 188 384 184 C398 181 410 186 420 182 L424 200 C418 207 406 204 394 205 C376 207 362 202 344 204 C326 206 310 202 292 204 C276 206 262 203 252 200 Z" fill="url(#qss-cream)" stroke="#f4efe6" stroke-opacity=".55" stroke-width="1"/>
+                <path d="M262 190 C286 196 306 190 328 193 C352 197 374 190 400 193" fill="none" stroke="#b79b6b" stroke-width="1" opacity=".55"/>
+                <path d="M266 199 C290 203 312 199 336 201 C358 203 382 198 410 200" fill="none" stroke="#b79b6b" stroke-width="1" opacity=".35"/>
+                <circle cx="282" cy="196" r="1.2" fill="#3a2a1a" opacity=".7"/>
+                <circle cx="308" cy="186" r="1" fill="#3a2a1a" opacity=".65"/>
+                <circle cx="336" cy="196" r="1.2" fill="#3a2a1a" opacity=".7"/>
+                <circle cx="362" cy="186" r="1" fill="#3a2a1a" opacity=".65"/>
+                <circle cx="390" cy="195" r="1.2" fill="#3a2a1a" opacity=".7"/>
+                <circle cx="412" cy="188" r=".9" fill="#3a2a1a" opacity=".6"/>
+              </g>
+
+              <!-- 03 / 72-hour laminated pastry core -->
+              <g id="pastry-layer-3">
+                <g class="pastry-callout" data-callout="3">
+                  <line x1="12" y1="248" x2="202" y2="248"/>
+                  <text x="12" y="238">03 / 72-HR LAMINATED PASTRY</text>
+                </g>
+                <path d="M252 226 L422 224 C430 232 428 244 424 250 L428 262 C422 268 416 270 408 272 L262 274 C252 270 246 264 248 256 L244 244 C246 236 246 230 252 226 Z" fill="url(#qss-lamination)" stroke="#f4efe6" stroke-opacity=".28" stroke-width="1"/>
+                <path d="M252 231 C300 227 352 229 424 227 M248 239 C300 236 356 237 426 235 M246 247 C300 245 356 245 427 243 M247 255 C300 254 356 253 426 251 M250 263 C300 263 352 261 423 259 M256 270 C302 270 352 268 414 266" fill="none" stroke="#f4efe6" stroke-width=".9" opacity=".4"/>
+                <path d="M250 235 C300 232 352 233 425 231 M247 243 C300 241 356 241 426 239 M246 251 C300 250 356 249 426 247 M248 259 C300 258 356 257 425 255 M252 267 C300 267 352 265 420 263" fill="none" stroke="#6b4a18" stroke-width="1.1" opacity=".55"/>
+                <path d="M262 274 C280 279 296 277 312 280 M336 274 C352 278 370 278 388 274" fill="none" stroke="#9c6b22" stroke-width="1" opacity=".6"/>
+              </g>
+
+              <!-- 04 / Single-origin ganache base & stoneware plate -->
+              <g id="pastry-layer-4">
+                <g class="pastry-callout" data-callout="4">
+                  <line x1="12" y1="312" x2="200" y2="312"/>
+                  <text x="12" y="302">04 / SINGLE-ORIGIN GANACHE BASE</text>
+                </g>
+                <ellipse cx="336" cy="348" rx="128" ry="20" fill="#171513"/>
+                <ellipse cx="336" cy="342" rx="128" ry="20" fill="url(#qss-plate)" stroke="var(--gold)" stroke-opacity=".45" stroke-width="1"/>
+                <ellipse cx="336" cy="340" rx="100" ry="13" fill="#221f1c" stroke="#e8cf86" stroke-opacity=".24" stroke-width="1"/>
+                <path d="M254 300 C288 296 318 302 348 299 C376 296 402 299 420 302 L418 322 C414 332 402 334 388 333 L282 334 C268 334 256 330 254 322 Z" fill="url(#qss-ganache)" stroke="#e8cf86" stroke-opacity=".3" stroke-width="1"/>
+                <path d="M262 306 C300 302 340 307 410 304" fill="none" stroke="#e8cf86" stroke-width="1" opacity=".35"/>
+                <path d="M270 326 C300 331 372 331 404 325" fill="none" stroke="#000" stroke-width="1" opacity=".35"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="pastry-steps" role="group" aria-label="Exploded pastry stages">
+            <button class="pastry-step is-active" type="button" data-pastry-step="0" aria-label="Stage 01: Caramelized puff crown" aria-current="step">01</button>
+            <span class="pastry-steps__dot" aria-hidden="true"></span>
+            <button class="pastry-step" type="button" data-pastry-step="1" aria-label="Stage 02: Madagascar vanilla cream">02</button>
+            <span class="pastry-steps__dot" aria-hidden="true"></span>
+            <button class="pastry-step" type="button" data-pastry-step="2" aria-label="Stage 03: 72-hour laminated pastry">03</button>
+            <span class="pastry-steps__dot" aria-hidden="true"></span>
+            <button class="pastry-step" type="button" data-pastry-step="3" aria-label="Stage 04: Single-origin ganache base">04</button>
+          </div>
+        </div>
+      </div>
 
         <dl class="hero__meta">
           <div>
@@ -289,6 +407,7 @@
             <dd><a class="link-underline" href="https://wa.me/917700004311?text=Hi%20Que%20Sera%20Sera%20team%2C%20I%20would%20like%20to%20request%20a%20table.%20Name%3A%20%20Phone%3A%20%20Guests%3A%20%20Date%3A%20%20Time%3A%20%20Notes%3A%20" target="_blank" rel="noopener">+91 77000 04311</a></dd>
           </div>
         </dl>
+        </div>
       </div>
 
       <div class="ticker" aria-hidden="true">
@@ -1299,6 +1418,6 @@
     Reservations and interactive panels need JavaScript. You can always call +91 77000 04311 to book.
   </div>
 
-  <script src="js/main.js" defer></script>
+  <script src="js/main.js?v=11" defer></script>
 </body>
 </html>
