@@ -532,7 +532,7 @@
       var key = input.getAttribute("data-a11y");
       input.checked = Boolean(prefs[key]);
     });
-    if (typeof updatePastryScroll === "function") updatePastryScroll();
+    if (typeof updateVinylScroll === "function") updateVinylScroll();
   }
 
   applyA11y(a11yPrefs);
@@ -578,94 +578,118 @@
   window.addEventListener("resize", updateScrollUI);
   updateScrollUI();
 
-  /* ---------- exploded pastry hero scroll ---------- */
+  /* ---------- rotating vinyl hero ---------- */
   var heroTrack = document.getElementById("heroTrack");
-  var pastryLayers = [
-    { el: document.getElementById("pastry-layer-1"), offset: -54 },
-    { el: document.getElementById("pastry-layer-2"), offset: -18 },
-    { el: document.getElementById("pastry-layer-3"), offset: 18 },
-    { el: document.getElementById("pastry-layer-4"), offset: 54 }
+  var vinylDisc = document.getElementById("vinyl-disc-group");
+  var vinylTonearm = document.getElementById("vinyl-tonearm");
+  var vinylStages = [
+    {
+      index: "01",
+      name: "SET LUNCH",
+      hours: "12:00 PM – 5:00 PM",
+      title: "European Comfort & Daytime Plates",
+      meta: "₹899++ per guest • Minimum 5 guests"
+    },
+    {
+      index: "02",
+      name: "GOLDEN HOUR",
+      hours: "5:00 PM – 8:00 PM",
+      title: "Artisanal Coffee & Aperitifs",
+      meta: "Single-Origin Pour-Overs & Signature Spritzes"
+    },
+    {
+      index: "03",
+      name: "LATE DINING",
+      hours: "8:00 PM – LATE",
+      title: "Candlelit Dining & Cocktail Bar",
+      meta: "Andheri Lokhandwala • +91 77000 04311"
+    }
   ];
-  var pastryCalloutAt = [0.20, 0.40, 0.60, 0.80];
-  var pastryCallouts = [];
-  var pastryStepButtons = Array.prototype.slice.call(document.querySelectorAll("[data-pastry-step]"));
-  var pastryMotionQuery = window.matchMedia
+  var vinylStageAt = [0, 0.33, 0.66];
+  var vinylPills = Array.prototype.slice.call(document.querySelectorAll("[data-vinyl-stage]"));
+  var vinylReadoutIndex = document.getElementById("vinylReadoutIndex");
+  var vinylReadoutName = document.getElementById("vinylReadoutName");
+  var vinylReadoutHours = document.getElementById("vinylReadoutHours");
+  var vinylReadoutTitle = document.getElementById("vinylReadoutTitle");
+  var vinylReadoutMeta = document.getElementById("vinylReadoutMeta");
+  var vinylMotionQuery = window.matchMedia
     ? window.matchMedia("(prefers-reduced-motion: reduce)")
     : null;
-  var pastryQueued = false;
+  var vinylQueued = false;
+  var vinylStage = 0;
 
-  function pastryReduced() {
-    return Boolean(pastryMotionQuery && pastryMotionQuery.matches) ||
+  function vinylReduced() {
+    return Boolean(vinylMotionQuery && vinylMotionQuery.matches) ||
       docEl.getAttribute("data-reduced-motion") === "true" ||
       docEl.classList.contains("a11y-reduced");
   }
 
-  function setPastryProgress(progress) {
-    var p = Math.min(1, Math.max(0, progress));
-    pastryLayers.forEach(function (layer) {
-      if (!layer.el) return;
-      var y = Math.round(layer.offset * p * 100) / 100;
-      layer.el.setAttribute("transform", "translate(0, " + y + ")");
-    });
-    pastryCallouts.forEach(function (callout, index) {
-      if (callout) callout.classList.toggle("is-visible", p >= pastryCalloutAt[index]);
-    });
-    var stepIndex = p >= 0.80 ? 3 : p >= 0.60 ? 2 : p >= 0.40 ? 1 : 0;
-    pastryStepButtons.forEach(function (button, index) {
-      var active = index === stepIndex;
-      button.classList.toggle("is-active", active);
-      if (active) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
+  function setVinylStage(index) {
+    var next = Math.min(vinylStages.length - 1, Math.max(0, index));
+    vinylStage = next;
+    var stage = vinylStages[next];
+    if (vinylReadoutIndex) vinylReadoutIndex.textContent = stage.index;
+    if (vinylReadoutName) vinylReadoutName.textContent = stage.name;
+    if (vinylReadoutHours) vinylReadoutHours.textContent = stage.hours;
+    if (vinylReadoutTitle) vinylReadoutTitle.textContent = stage.title;
+    if (vinylReadoutMeta) vinylReadoutMeta.textContent = stage.meta;
+    vinylPills.forEach(function (pill, i) {
+      var active = i === next;
+      pill.classList.toggle("is-active", active);
+      if (active) pill.setAttribute("aria-current", "step");
+      else pill.removeAttribute("aria-current");
     });
   }
 
-  function updatePastryScroll() {
-    pastryQueued = false;
+  function setVinylProgress(progress) {
+    var p = Math.min(1, Math.max(0, progress));
+    if (vinylDisc) {
+      vinylDisc.setAttribute("transform", "rotate(" + (p * 540).toFixed(2) + " 240 240)");
+    }
+    if (vinylTonearm) {
+      vinylTonearm.setAttribute("transform", "rotate(" + (12 + p * 16).toFixed(2) + " 452 44)");
+    }
+    setVinylStage(p >= 0.66 ? 2 : p >= 0.33 ? 1 : 0);
+  }
+
+  function updateVinylScroll() {
+    vinylQueued = false;
     if (!heroTrack) return;
-    if (pastryReduced()) {
-      setPastryProgress(1);
+    if (vinylReduced()) {
+      /* Keep the record static; the stage pills switch the readout on click. */
+      if (vinylDisc) vinylDisc.removeAttribute("transform");
+      if (vinylTonearm) vinylTonearm.setAttribute("transform", "rotate(12 452 44)");
       return;
     }
     var rect = heroTrack.getBoundingClientRect();
     var progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height - window.innerHeight)));
-    setPastryProgress(progress);
+    setVinylProgress(progress);
   }
 
-  function requestPastryUpdate() {
-    if (pastryQueued) return;
-    pastryQueued = true;
-    window.requestAnimationFrame(updatePastryScroll);
-  }
-
-  function closestPastryLayer(index) {
-    var layer = document.getElementById("pastry-layer-" + (index + 1));
-    var callout = pastryCallouts[index];
-    return callout || layer;
+  function requestVinylUpdate() {
+    if (vinylQueued) return;
+    vinylQueued = true;
+    window.requestAnimationFrame(updateVinylScroll);
   }
 
   if (heroTrack) {
-    for (var pastryIndex = 0; pastryIndex < 4; pastryIndex++) {
-      pastryCallouts.push(document.querySelector('.pastry-callout[data-callout="' + (pastryIndex + 1) + '"]'));
-    }
-
-    window.addEventListener("scroll", requestPastryUpdate, { passive: true });
-    window.addEventListener("resize", requestPastryUpdate);
-    if (pastryMotionQuery) {
-      if (pastryMotionQuery.addEventListener) {
-        pastryMotionQuery.addEventListener("change", updatePastryScroll);
-      } else if (pastryMotionQuery.addListener) {
-        pastryMotionQuery.addListener(updatePastryScroll);
+    window.addEventListener("scroll", requestVinylUpdate, { passive: true });
+    window.addEventListener("resize", requestVinylUpdate);
+    if (vinylMotionQuery) {
+      if (vinylMotionQuery.addEventListener) {
+        vinylMotionQuery.addEventListener("change", updateVinylScroll);
+      } else if (vinylMotionQuery.addListener) {
+        vinylMotionQuery.addListener(updateVinylScroll);
       }
     }
 
-    pastryStepButtons.forEach(function (button, index) {
-      button.addEventListener("click", function () {
-        var target = pastryCalloutAt[index];
-        if (pastryReduced()) {
-          var layer = closestPastryLayer(index);
-          if (layer && layer.scrollIntoView) layer.scrollIntoView({ block: "center", behavior: "auto" });
+    vinylPills.forEach(function (pill, index) {
+      pill.addEventListener("click", function () {
+        if (vinylReduced()) {
+          setVinylStage(index);
           return;
         }
+        var target = vinylStageAt[index];
         var rect = heroTrack.getBoundingClientRect();
         var distance = Math.max(1, rect.height - window.innerHeight);
         var top = (window.scrollY || window.pageYOffset) + rect.top + target * distance;
@@ -673,7 +697,8 @@
       });
     });
 
-    updatePastryScroll();
+    setVinylStage(0);
+    updateVinylScroll();
   }
 
   /* ---------- reveal ---------- */
