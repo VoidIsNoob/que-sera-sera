@@ -605,7 +605,7 @@
       meta: "Andheri Lokhandwala • +91 77000 04311"
     }
   ];
-  var vinylStageAt = [0, 0.33, 0.66];
+  var vinylStageAt = [0, 0.5, 1];
   var vinylPills = Array.prototype.slice.call(document.querySelectorAll("[data-vinyl-stage]"));
   var vinylReadoutIndex = document.getElementById("vinylReadoutIndex");
   var vinylReadoutName = document.getElementById("vinylReadoutName");
@@ -619,9 +619,7 @@
   var vinylStage = 0;
 
   function vinylReduced() {
-    return Boolean(vinylMotionQuery && vinylMotionQuery.matches) ||
-      docEl.getAttribute("data-reduced-motion") === "true" ||
-      docEl.classList.contains("a11y-reduced");
+    return docEl.getAttribute("data-reduced-motion") === "true";
   }
 
   function setVinylStage(index) {
@@ -649,7 +647,7 @@
     if (vinylTonearm) {
       vinylTonearm.setAttribute("transform", "rotate(" + (12 + p * 16).toFixed(2) + " 452 44)");
     }
-    setVinylStage(p >= 0.66 ? 2 : p >= 0.33 ? 1 : 0);
+    setVinylStage(p > 0.66 ? 2 : p >= 0.33 ? 1 : 0);
   }
 
   function updateVinylScroll() {
@@ -675,6 +673,7 @@
   if (heroTrack) {
     window.addEventListener("scroll", requestVinylUpdate, { passive: true });
     window.addEventListener("resize", requestVinylUpdate);
+    document.addEventListener("DOMContentLoaded", requestVinylUpdate);
     if (vinylMotionQuery) {
       if (vinylMotionQuery.addEventListener) {
         vinylMotionQuery.addEventListener("change", updateVinylScroll);

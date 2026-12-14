@@ -3452,7 +3452,7 @@ html.a11y-contrast dialog.modal {
 }
 .hero__track {
   position: relative;
-  height: 220vh;
+  height: 240vh;
 }
 .hero__stage {
   position: sticky;
@@ -3760,13 +3760,5 @@ html.a11y-contrast dialog.modal {
   .reveal {
     opacity: 1 !important;
     transform: none !important;
-  }
-  .hero__track {
-    height: auto;
-  }
-  .hero__stage {
-    position: static;
-    height: auto;
-    min-height: 0;
   }
 }
